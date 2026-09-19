@@ -36,10 +36,15 @@ jobs:
       - name: Assemble public player artifact
         shell: bash
         run: |
-          rm -rf site/assets/resonance
-          mkdir -p site/assets/resonance
-          cp -R archive/library/resonance/audio site/assets/resonance/audio
-          cp -R archive/library/resonance/artwork site/assets/resonance/artwork
+          mkdir -p public/visuals public/data public/assets/{icons,share,demo,resonance}
+          cp site/{index.html,about.html,styles.css,app.js,visualizer.js,liquid-chrome.js,media-provider.js,.nojekyll} public/
+          cp site/visuals/*.{html,css,js} public/visuals/
+          cp site/data/library.json public/data/
+          cp site/assets/icons/*.png public/assets/icons/
+          cp site/assets/demo/demo-cover.svg public/assets/demo/
+          cp site/assets/share/rg-player-card.png public/assets/share/
+          cp -R archive/library/resonance/audio public/assets/resonance/audio
+          cp -R archive/library/resonance/artwork public/assets/resonance/artwork
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -47,7 +52,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: public
 
       - name: Deploy GitHub Pages
         id: deployment
