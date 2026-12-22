@@ -134,6 +134,13 @@ function pointOnOrbit(centerX, centerY, radiusX, radiusY, angle) {
   };
 }
 
+function isAppleWebKit() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Android/i.test(ua);
+  return isIOS || isSafari;
+}
+
 export class ArtworkVisualizer {
   constructor({ canvas, liquidCanvas, liquidFallbackCanvas, audio, stage, meters }) {
     this.canvas = canvas;
@@ -226,7 +233,12 @@ export class ArtworkVisualizer {
     this.audioContext = null;
     this.analyser = null;
     this.source = null;
-    this.frequencyData = null;
+    this.outputGain = null;
+    this.suspendTimer = null;
+    this.nativeAudioMode = isAppleWebKit();
+    this.useNativeForTrack = false;
+    this.cues = null;
+    this.frequencyData = new Uint8Array(256);
     this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.liquidRenderer = new LiquidChromeRenderer({
       webglCanvas: liquidCanvas,
@@ -241,7 +253,24 @@ export class ArtworkVisualizer {
     requestAnimationFrame(this.tick);
   }
 
-  async connect() {
+  setCues(cues) {
+    this.cues = Array.isArray(cues) && cues.length ? cues : null;
+  }
+
+  async connect({ isPodcast = false } = {}) {
+    // Keep podcasts (dynamic playbackRate + preservesPitch) and all Apple WebKit/iOS playback
+    // on 100% pure native browser audio — zero MediaElementAudioSourceNode hijack, zero echo,
+    // zero stale buffer ringing on Pause, full iOS lock-screen/AirPods support, and immune to
+    // WebAudio AudioSink errors! Visuals run smoothly from the audio clock + real episode cues.
+    if (this.nativeAudioMode || isPodcast) {
+      this.useNativeForTrack = true;
+      return false;
+    }
+    this.useNativeForTrack = false;
+
+    window.clearTimeout(this.suspendTimer);
+    this.suspendTimer = null;
+
     if (!this.audioContext) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return false;
@@ -251,16 +280,20 @@ export class ArtworkVisualizer {
         if (audioContext.state === "suspended") await audioContext.resume();
         const source = audioContext.createMediaElementSource(this.audio);
         const analyser = audioContext.createAnalyser();
+        const outputGain = audioContext.createGain();
         analyser.fftSize = 512;
         analyser.smoothingTimeConstant = 0.58;
         analyser.minDecibels = -100;
         analyser.maxDecibels = -6;
+        outputGain.gain.setValueAtTime(1, audioContext.currentTime);
         source.connect(analyser);
-        analyser.connect(audioContext.destination);
+        analyser.connect(outputGain);
+        outputGain.connect(audioContext.destination);
 
         this.audioContext = audioContext;
         this.source = source;
         this.analyser = analyser;
+        this.outputGain = outputGain;
         this.frequencyData = new Uint8Array(analyser.frequencyBinCount);
       } catch (error) {
         await audioContext.close().catch(() => {});
@@ -269,7 +302,38 @@ export class ArtworkVisualizer {
     }
 
     if (this.audioContext.state === "suspended") await this.audioContext.resume();
+    this.onPlay();
     return true;
+  }
+
+  onPlay() {
+    window.clearTimeout(this.suspendTimer);
+    this.suspendTimer = null;
+    if (!this.audioContext || !this.outputGain) return;
+    if (this.audioContext.state === "suspended") {
+      this.audioContext.resume().catch(() => {});
+    }
+    const now = this.audioContext.currentTime;
+    try {
+      this.outputGain.gain.cancelScheduledValues(now);
+      this.outputGain.gain.setTargetAtTime(1, now, 0.012);
+    } catch {}
+  }
+
+  onPause() {
+    window.clearTimeout(this.suspendTimer);
+    this.suspendTimer = null;
+    if (!this.audioContext || !this.outputGain) return;
+    const now = this.audioContext.currentTime;
+    try {
+      this.outputGain.gain.cancelScheduledValues(now);
+      this.outputGain.gain.setTargetAtTime(0, now, 0.01);
+    } catch {}
+    this.suspendTimer = window.setTimeout(() => {
+      if (this.audio.paused && this.audioContext && this.audioContext.state === "running") {
+        this.audioContext.suspend().catch(() => {});
+      }
+    }, 60);
   }
 
   setPalette(palette) {
@@ -606,7 +670,7 @@ export class ArtworkVisualizer {
     let targetMelody = 0;
     let targetTonalContour = 0;
 
-    if (playing && this.analyser && this.frequencyData) {
+    if (playing && this.analyser && !this.useNativeForTrack && this.frequencyData) {
       this.analyser.getByteFrequencyData(this.frequencyData);
       const intensityGain = 1 + Math.max(0, this.intensity - 1) * 0.08;
       targetBass = Math.min(1, normalizeBand(bandSignal(this.frequencyData, 1, 6), 0.28, 0.98, 1.1) * intensityGain);
@@ -614,6 +678,40 @@ export class ArtworkVisualizer {
       targetTreble = Math.min(1, normalizeBand(bandSignal(this.frequencyData, 31, 106), 0.07, 0.78, 1.02) * intensityGain);
       targetMelody = normalizeBand(bandSignal(this.frequencyData, 6, 42), 0.14, 0.88, 1.06);
       targetTonalContour = spectralPeakiness(this.frequencyData, 6, 42);
+    } else if (playing) {
+      // Pure native audio mode (all podcasts & all iOS/Safari): drive live visual geometry smoothly
+      // from audio.currentTime + real sentence cues without hijacking the audio pipeline!
+      const t = this.audio.currentTime || (time / 1000);
+      const rate = this.audio.playbackRate || 1;
+      let cuePulse = 0;
+      if (this.cues?.length) {
+        let lo = 0, hi = this.cues.length - 1, idx = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (this.cues[mid] <= t) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+        }
+        const sinceCue = Math.max(0, t - this.cues[idx]);
+        if (sinceCue < 1.2) cuePulse = Math.exp(-sinceCue * 2.4) * 0.32;
+      }
+      const syllable = 0.5 + 0.5 * Math.sin(t * 7.4 * rate + Math.sin(t * 1.9) * 1.6);
+      const phrase = 0.45 + 0.55 * Math.sin(t * 1.35 + 0.8) * Math.cos(t * 0.47);
+      const accent = Math.pow(Math.max(0, Math.sin(t * 3.1 * rate + 1.2)), 3);
+      const intensityGain = 0.82 + Math.max(0, this.intensity - 1) * 0.22;
+      targetBass = Math.min(1, (0.22 + phrase * 0.34 + accent * 0.24 + cuePulse) * intensityGain);
+      targetMids = Math.min(1, (0.28 + syllable * 0.38 + accent * 0.2 + cuePulse * 0.8) * intensityGain);
+      targetTreble = Math.min(1, (0.16 + Math.abs(Math.sin(t * 11.2 * rate)) * 0.3 + accent * 0.22 + cuePulse * 0.6) * intensityGain);
+      targetMelody = Math.min(1, (targetMids * 0.65 + targetBass * 0.35));
+      targetTonalContour = 0.08 + accent * 0.14 + cuePulse * 0.2;
+      if (this.frequencyData) {
+        for (let i = 0; i < this.frequencyData.length; i += 1) {
+          const norm = i / this.frequencyData.length;
+          const env = norm < 0.08 ? targetBass : norm < 0.35 ? targetMids : targetTreble;
+          const wave = 0.55 + 0.45 * Math.sin(t * (5 + i * 0.17) + i * 0.42);
+          this.frequencyData[i] = Math.max(0, Math.min(255, Math.round(env * wave * 210)));
+        }
+      }
+    } else if (this.frequencyData) {
+      this.frequencyData.fill(0);
     }
 
     if (playing && !this.melodyRangeReady && targetMelody > 0.02) {

@@ -160,9 +160,26 @@ function applyTrack(index, { autoplay = false, updateUrl = true } = {}) {
   if (autoplay || wasPlaying) void startPlayback().catch(() => {});
 }
 
+function isAppleWebKit() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iP(hone|ad|od)/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Android/i.test(ua);
+  return isIOS || isSafari;
+}
+
+const NATIVE_AUDIO_MODE = isAppleWebKit();
+
 async function ensureAudioGraph() {
+  const currentTrack = state.catalog?.tracks?.[state.currentIndex];
+  const isPod = Boolean(currentTrack && (currentTrack.kind === "podcast" || currentTrack.cues));
+  if (NATIVE_AUDIO_MODE || isPod) return;
   if (state.audioContext && state.analyser && state.sourceNode) {
     if (state.audioContext.state === "suspended") await state.audioContext.resume();
+    if (state.outputGain) {
+      const now = state.audioContext.currentTime;
+      state.outputGain.gain.cancelScheduledValues(now);
+      state.outputGain.gain.setTargetAtTime(1, now, 0.012);
+    }
     return;
   }
 
@@ -172,19 +189,38 @@ async function ensureAudioGraph() {
   const analyser = audioContext.createAnalyser();
   analyser.fftSize = 512;
   analyser.smoothingTimeConstant = 0.78;
+  const outputGain = audioContext.createGain();
+  outputGain.gain.setValueAtTime(1, audioContext.currentTime);
   const sourceNode = audioContext.createMediaElementSource(elements.audio);
   sourceNode.connect(analyser);
-  analyser.connect(audioContext.destination);
+  analyser.connect(outputGain);
+  outputGain.connect(audioContext.destination);
 
   state.audioContext = audioContext;
   state.analyser = analyser;
+  state.outputGain = outputGain;
   state.sourceNode = sourceNode;
   state.frequencyData = new Uint8Array(analyser.frequencyBinCount);
   state.waveformData = new Uint8Array(analyser.fftSize);
   if (audioContext.state === "suspended") await audioContext.resume();
 }
 
+function silenceAudioGraphOnPause() {
+  if (!state.audioContext || !state.outputGain) return;
+  const now = state.audioContext.currentTime;
+  try {
+    state.outputGain.gain.cancelScheduledValues(now);
+    state.outputGain.gain.setTargetAtTime(0, now, 0.01);
+  } catch {}
+  window.setTimeout(() => {
+    if (elements.audio.paused && state.audioContext?.state === "running") {
+      state.audioContext.suspend().catch(() => {});
+    }
+  }, 60);
+}
+
 function reportPlaybackError(error) {
+  if (error?.name === "AbortError") return;
   const mediaError = elements.audio.error;
   if (error?.name === "NotAllowedError") setStatus("Tap play once more");
   else if (error?.name === "NotSupportedError" || mediaError?.code === 4) setStatus("Audio format unavailable");
@@ -224,7 +260,10 @@ function startPlayback() {
 function togglePlayback() {
   if (state.playbackPromise) return;
   if (elements.audio.paused) void startPlayback().catch(() => {});
-  else elements.audio.pause();
+  else {
+    silenceAudioGraphOnPause();
+    elements.audio.pause();
+  }
 }
 
 function fitCanvas(canvas) {
@@ -261,8 +300,21 @@ function drawWaveform() {
 
   ctx.beginPath();
   const data = state.waveformData;
-  if (state.analyser && data) state.analyser.getByteTimeDomainData(data);
-  const points = data || new Uint8Array(96).fill(128);
+  let points;
+  if (state.analyser && data && !elements.audio.paused) {
+    state.analyser.getByteTimeDomainData(data);
+    points = data;
+  } else if (!elements.audio.paused) {
+    const t = elements.audio.currentTime || 0;
+    points = new Uint8Array(96);
+    for (let i = 0; i < 96; i += 1) {
+      const env = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.8 + i * 0.08));
+      const v = Math.sin(t * 14 + i * 0.42) * 0.6 + Math.sin(t * 27 - i * 0.25) * 0.4;
+      points[i] = Math.max(0, Math.min(255, Math.round(128 + v * env * 44)));
+    }
+  } else {
+    points = new Uint8Array(96).fill(128);
+  }
   for (let i = 0; i < points.length; i += 1) {
     const x = (i / (points.length - 1)) * width;
     const normalized = (points[i] - 128) / 128;
@@ -285,8 +337,21 @@ function drawFrequency() {
   const accent = cssColor("--track-accent", "#53bde6");
   const highlight = cssColor("--track-highlight", "#e0f8ff");
   ctx.clearRect(0, 0, width, height);
-  if (state.analyser && state.frequencyData) state.analyser.getByteFrequencyData(state.frequencyData);
-  const data = state.frequencyData || new Uint8Array(128);
+  let data;
+  if (state.analyser && state.frequencyData && !elements.audio.paused) {
+    state.analyser.getByteFrequencyData(state.frequencyData);
+    data = state.frequencyData;
+  } else if (!elements.audio.paused) {
+    const t = elements.audio.currentTime || 0;
+    data = new Uint8Array(180);
+    for (let i = 0; i < 180; i += 1) {
+      const falloff = Math.max(0.15, 1 - i / 190);
+      const wave = 0.45 + 0.55 * Math.abs(Math.sin(t * (4.5 + i * 0.09) + i * 0.3));
+      data[i] = Math.round(falloff * wave * 185);
+    }
+  } else {
+    data = new Uint8Array(128);
+  }
   const bars = 52;
   const gap = 3 * dpr;
   const barWidth = Math.max(1, (width - gap * (bars - 1)) / bars);
@@ -305,13 +370,16 @@ function drawFrequency() {
 
 function updateSignal() {
   let target = 0;
-  if (state.analyser && state.waveformData) {
+  if (state.analyser && state.waveformData && !elements.audio.paused) {
     let energy = 0;
     for (const value of state.waveformData) {
       const normalized = (value - 128) / 128;
       energy += normalized * normalized;
     }
     target = Math.min(1, Math.sqrt(energy / state.waveformData.length) * 3.6);
+  } else if (!elements.audio.paused) {
+    const t = elements.audio.currentTime || 0;
+    target = Math.min(1, 0.32 + 0.38 * Math.abs(Math.sin(t * 3.1)) + 0.18 * Math.abs(Math.sin(t * 7.7)));
   }
   const speed = target > state.signalLevel ? .24 : .08;
   state.signalLevel += (target - state.signalLevel) * speed;

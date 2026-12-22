@@ -189,7 +189,7 @@
       "discTotal": 1,
       "releaseDate": "2026-12-21",
       "genre": "Podcast",
-      "durationMs": 4450000,
+      "durationMs": 4449738,
       "durationIso": "PT1H14M10S",
       "cues": "assets/podcasts/4o-2026-12-21-cues.json",
       "audio": {
@@ -198,7 +198,7 @@
         "mimeType": "audio/mp4",
         "container": "m4a",
         "codec": "aac",
-        "bytes": 36624357
+        "bytes": 36622361
       },
       "rights": {
         "status": "direct-permission",
@@ -225,8 +225,8 @@
       "discTotal": 1,
       "releaseDate": "2026-12-17",
       "genre": "Podcast",
-      "durationMs": 2628000,
-      "durationIso": "PT43M48S",
+      "durationMs": 2685634,
+      "durationIso": "PT44M46S",
       "cues": "assets/podcasts/4o-2026-12-17-cues.json",
       "audio": {
         "provider": "private-library",
@@ -261,8 +261,8 @@
       "discTotal": 1,
       "releaseDate": "2026-12-12",
       "genre": "Podcast",
-      "durationMs": 2488000,
-      "durationIso": "PT41M28S",
+      "durationMs": 2535683,
+      "durationIso": "PT42M16S",
       "cues": "assets/podcasts/4o-2026-12-12-cues.json",
       "audio": {
         "provider": "private-library",
@@ -297,8 +297,8 @@
       "discTotal": 1,
       "releaseDate": "2026-12-09",
       "genre": "Podcast",
-      "durationMs": 1248000,
-      "durationIso": "PT20M48S",
+      "durationMs": 1273389,
+      "durationIso": "PT21M13S",
       "cues": "assets/podcasts/4o-2026-12-09-cues.json",
       "audio": {
         "provider": "private-library",
@@ -333,8 +333,8 @@
       "discTotal": 1,
       "releaseDate": "2026-11-27",
       "genre": "Podcast",
-      "durationMs": 1119000,
-      "durationIso": "PT18M39S",
+      "durationMs": 1142954,
+      "durationIso": "PT19M03S",
       "cues": "assets/podcasts/4o-2026-11-27-cues.json",
       "audio": {
         "provider": "private-library",
@@ -369,8 +369,8 @@
       "discTotal": 1,
       "releaseDate": "2026-11-25",
       "genre": "Podcast",
-      "durationMs": 2744000,
-      "durationIso": "PT45M44S",
+      "durationMs": 2797292,
+      "durationIso": "PT46M37S",
       "cues": "assets/podcasts/4o-2026-11-25-cues.json",
       "audio": {
         "provider": "private-library",

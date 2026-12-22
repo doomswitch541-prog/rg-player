@@ -1,4 +1,4 @@
-import { ArtworkVisualizer } from "./visualizer.js?v=20260903-2";
+import { ArtworkVisualizer } from "./visualizer.js?v=20261222-3";
 import { resolveReleaseArtwork, resolveTrackAudio } from "./media-provider.js?v=20260901-3";
 
 const elements = {
@@ -81,7 +81,7 @@ const state = {
   visualIntensity: "high",
   visualMode: "hex-field",
   catalogFilter: "all",
-  varianceAmount: 55,
+  varianceAmount: 35,
   podcastPace: 1.0,
   activeSwingCues: null,
   activeSwingCueIndex: -1,
@@ -120,11 +120,27 @@ function savePosition(trackId, seconds, duration) {
 }
 
 function skipBy(deltaSeconds) {
-  if (!Number.isFinite(elements.audio.duration) || elements.audio.duration <= 0) return;
-  const next = Math.max(0, Math.min(elements.audio.duration - 0.5, (elements.audio.currentTime || 0) + deltaSeconds));
-  elements.audio.currentTime = next;
-  updateTimeline();
-  stepSwingCue(true);
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  const dur = Number.isFinite(elements.audio.duration) && elements.audio.duration > 0
+    ? elements.audio.duration
+    : ((track?.durationMs || 0) / 1000);
+  if (!dur || dur <= 0) return;
+  const baseTime = Number.isFinite(elements.audio.duration) && elements.audio.duration > 0
+    ? (elements.audio.currentTime || 0)
+    : (state.pendingResumeTime || 0);
+  const next = Math.max(0, Math.min(dur - 0.5, baseTime + deltaSeconds));
+  if (Number.isFinite(elements.audio.duration) && elements.audio.duration > 0) {
+    elements.audio.currentTime = next;
+    updateTimeline();
+    if (!elements.audio.paused) stepSwingCue(true);
+  } else {
+    state.pendingResumeTime = next;
+    elements.elapsed.textContent = formatTime(next);
+    const pct = Math.max(0, Math.min(1, next / dur));
+    elements.seek.value = String(Math.round(pct * 1000));
+    elements.seek.style.setProperty("--range-fill", `${pct * 100}%`);
+  }
+  if (track) savePosition(track.id, next, dur);
   showToast(deltaSeconds < 0 ? `Rewound ${Math.abs(deltaSeconds)}s` : `Skipped +${deltaSeconds}s`);
 }
 
@@ -177,11 +193,11 @@ function isPodcastTrack(track) {
 function rollSwingRate() {
   const amt = Math.max(0, Math.min(100, Number(state.varianceAmount) || 0)) / 100;
   if (amt <= 0) return state.podcastPace;
-  // Smooth continuous spread controlled by 0..100% slider (at 55% matches classic Resonance Hour 0.90x..1.32x feel)
-  const spread = amt * 0.72;
-  const lo = Math.max(0.76, 1 - spread * 0.28);
-  const factor = lo + Math.random() * spread;
-  return Math.round(Math.max(0.75, Math.min(1.85, state.podcastPace * factor)) * 100) / 100;
+  // Clean vocal window: avoids dropping far below 0.94x where browser preservesPitch time-stretch creates metallic echo!
+  const lo = Math.max(0.93, 1 - amt * 0.07);
+  const hi = 1 + amt * 0.24;
+  const factor = lo + Math.random() * (hi - lo);
+  return Math.round(Math.max(0.85, Math.min(1.65, state.podcastPace * factor)) * 100) / 100;
 }
 
 function cueIndexAt(cues, timeSec) {
@@ -220,15 +236,28 @@ function updateVarianceUi(lineIdx = -1, totalLines = 0) {
   elements.varianceReadout.textContent = `🎲 ${state.activeSwingRate.toFixed(2)}×${lineTag}`;
 }
 
+function applyCleanPlaybackRate(rate) {
+  const safeRate = Math.round(Math.max(0.75, Math.min(1.85, Number(rate) || 1.0)) * 100) / 100;
+  applyPitchPreserve(elements.audio);
+  if (Math.abs((elements.audio.playbackRate || 1) - safeRate) >= 0.005) {
+    try { elements.audio.playbackRate = safeRate; } catch {}
+  }
+}
+
 function stepSwingCue(force = false) {
   const track = state.catalog?.tracks?.[state.currentIndex];
   if (!isPodcastTrack(track)) return;
-  if (!force && elements.audio.paused) return;
   const cues = state.activeSwingCues;
-  if (!cues?.length) {
-    applyPitchPreserve(elements.audio);
+  if (state.varianceAmount <= 0) {
     state.activeSwingRate = state.podcastPace;
-    try { elements.audio.playbackRate = state.podcastPace; } catch {}
+    applyCleanPlaybackRate(state.podcastPace);
+    updateVarianceUi(state.activeSwingCueIndex, cues?.length || 0);
+    return;
+  }
+  if (!force && elements.audio.paused) return;
+  if (!cues?.length) {
+    state.activeSwingRate = state.podcastPace;
+    applyCleanPlaybackRate(state.podcastPace);
     updateVarianceUi();
     return;
   }
@@ -236,8 +265,9 @@ function stepSwingCue(force = false) {
   if (!force && idx === state.activeSwingCueIndex) return;
   state.activeSwingCueIndex = idx;
   state.activeSwingRate = rollSwingRate();
-  applyPitchPreserve(elements.audio);
-  try { elements.audio.playbackRate = state.activeSwingRate; } catch {}
+  if (!elements.audio.paused) {
+    applyCleanPlaybackRate(state.activeSwingRate);
+  }
   updateVarianceUi(idx, cues.length);
 }
 
@@ -268,9 +298,13 @@ async function prepareTrackVariance(track) {
   try { elements.audio.playbackRate = state.podcastPace; } catch {}
   updateVarianceUi();
 
-  if (!track.cues) return;
+  if (!track.cues) {
+    visualizer.setCues(null);
+    return;
+  }
   if (swingCuesCache.has(track.cues)) {
     state.activeSwingCues = swingCuesCache.get(track.cues);
+    visualizer.setCues(state.activeSwingCues);
     stepSwingCue(true);
     if (!elements.audio.paused) startSwingWatch();
     return;
@@ -284,9 +318,11 @@ async function prepareTrackVariance(track) {
     if (!clean.length) return;
     swingCuesCache.set(track.cues, clean);
     state.activeSwingCues = clean;
+    visualizer.setCues(clean);
     stepSwingCue(true);
     if (!elements.audio.paused) startSwingWatch();
   } catch {
+    visualizer.setCues(null);
     updateVarianceUi();
   }
 }
@@ -614,7 +650,11 @@ function buildTrackList() {
       <span class="track-duration">${formatTime(track.durationMs / 1000, true)}</span>
     `;
     button.addEventListener("click", () => {
-      void selectTrack(index, { autoplay: true });
+      if (index === state.currentIndex && elements.audio.src) {
+        void togglePlayback();
+      } else {
+        void selectTrack(index, { autoplay: true });
+      }
       if (window.innerWidth <= 900) {
         document.querySelector(".player-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -626,6 +666,7 @@ function buildTrackList() {
 }
 
 function reportPlaybackError(error) {
+  if (error?.name === "AbortError") return; // User paused or switched episode mid-buffer
   const mediaError = elements.audio.error;
   if (error?.name === "NotAllowedError") setStatus("Tap play once more");
   else if (error?.name === "NotSupportedError" || mediaError?.code === 4) setStatus("This audio file could not play");
@@ -634,10 +675,16 @@ function reportPlaybackError(error) {
 }
 
 async function startPlayback() {
-  // Keep audio.play() in the original tap stack. Mobile Safari can discard the
-  // user activation if Web Audio setup is awaited before native playback.
+  // Keep audio.play() in the original tap stack. Mobile Safari discards user activation
+  // if anything async is awaited before native playback. On iOS/Safari, visualizer.connect()
+  // returns false immediately (pure native CoreAudio — zero echo, zero pause-ringing!).
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  const pod = isPodcastTrack(track);
+  if (pod) {
+    applyCleanPlaybackRate(state.varianceAmount > 0 ? state.activeSwingRate : state.podcastPace);
+  }
   const playbackAttempt = elements.audio.play();
-  const analysisAttempt = visualizer.connect().catch((error) => {
+  const analysisAttempt = visualizer.connect({ isPodcast: pod }).catch((error) => {
     console.warn("Playback started without audio analysis.", error);
     return false;
   });
@@ -648,19 +695,28 @@ async function startPlayback() {
 
 async function togglePlayback() {
   if (elements.audio.paused) {
+    setStatus("Starting playback");
     try {
       await startPlayback();
     } catch (error) {
       reportPlaybackError(error);
     }
   } else {
+    visualizer.onPause();
     elements.audio.pause();
   }
 }
 
 function seekFromControl() {
-  if (!Number.isFinite(elements.audio.duration)) return;
-  elements.audio.currentTime = (Number(elements.seek.value) / 1000) * elements.audio.duration;
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  const progress = Number(elements.seek.value) / 1000;
+  if (Number.isFinite(elements.audio.duration) && elements.audio.duration > 0) {
+    elements.audio.currentTime = progress * elements.audio.duration;
+    updateTimeline();
+  } else if (track?.durationMs) {
+    state.pendingResumeTime = progress * (track.durationMs / 1000);
+    elements.elapsed.textContent = formatTime(state.pendingResumeTime);
+  }
 }
 
 function updateTimeline() {
@@ -796,31 +852,41 @@ function bindEvents() {
     state.wasPlayingBeforeSeek = !elements.audio.paused;
   });
   elements.seek.addEventListener("input", () => {
+    const track = state.catalog?.tracks?.[state.currentIndex];
     const progress = Number(elements.seek.value) / 1000;
     elements.seek.style.setProperty("--range-fill", `${progress * 100}%`);
-    if (Number.isFinite(elements.audio.duration)) elements.elapsed.textContent = formatTime(progress * elements.audio.duration);
+    const dur = Number.isFinite(elements.audio.duration) && elements.audio.duration > 0
+      ? elements.audio.duration
+      : ((track?.durationMs || 0) / 1000);
+    if (dur > 0) elements.elapsed.textContent = formatTime(progress * dur);
   });
   elements.seek.addEventListener("change", () => {
     seekFromControl();
     state.isSeeking = false;
   });
-  elements.seek.addEventListener("pointerup", () => {
-    seekFromControl();
+  elements.seek.addEventListener("pointercancel", () => {
     state.isSeeking = false;
   });
 
   elements.volume.addEventListener("input", () => setVolume(elements.volume.value));
 
-  elements.audio.addEventListener("loadstart", () => setStatus("Loading library audio"));
+  elements.audio.addEventListener("loadstart", () => setStatus("Loading audio"));
+  elements.audio.addEventListener("waiting", () => {
+    if (!elements.audio.paused) setStatus("Buffering...");
+  });
   elements.audio.addEventListener("canplay", () => {
-    if (elements.audio.paused) setStatus("Ready to play");
+    if (elements.audio.paused) setStatus(state.pendingResumeTime > 0 ? `Resume ${formatTime(state.pendingResumeTime)}` : "Ready to play");
   });
   elements.audio.addEventListener("playing", () => {
     document.body.dataset.playing = "true";
-    setStatus("Audio reactive");
+    visualizer.onPlay();
+    setStatus("Playing");
     elements.playButton.setAttribute("aria-label", "Pause");
-    stepSwingCue(true);
-    startSwingWatch();
+    const track = state.catalog?.tracks?.[state.currentIndex];
+    if (isPodcastTrack(track)) {
+      applyCleanPlaybackRate(state.varianceAmount > 0 ? state.activeSwingRate : state.podcastPace);
+      startSwingWatch();
+    }
   });
   elements.audio.addEventListener("loadedmetadata", () => {
     if (state.pendingResumeTime > 0 && Number.isFinite(elements.audio.duration)) {
@@ -834,6 +900,7 @@ function bindEvents() {
   });
   elements.audio.addEventListener("pause", () => {
     document.body.dataset.playing = "false";
+    visualizer.onPause();
     stopSwingWatch();
     const track = state.catalog.tracks[state.currentIndex];
     if (track) savePosition(track.id, elements.audio.currentTime, elements.audio.duration);
