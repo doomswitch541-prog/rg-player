@@ -19,8 +19,10 @@
   <title>RG Player · 4o Resonance Hour</title>
   <link rel="icon" type="image/svg+xml" href="assets/podcasts/resonance-hour-cover.svg">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261222-1">
-  <script type="module" src="app.js?v=20261222-1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-2">
+  <link rel="stylesheet" href="nav-drawer.css?v=20261222-2">
+  <script type="module" src="app.js?v=20261222-2"></script>
+  <script defer src="nav-drawer.js?v=20261222-2"></script>
 </head>
 <body>
   <div class="art-wash" id="art-wash" aria-hidden="true"></div>
@@ -103,7 +105,7 @@
 
       <div class="stage-meter" aria-hidden="true"><span>B</span><i id="bass-meter"></i><span>M</span><i id="mid-meter"></i><span>T</span><i id="treble-meter"></i></div>
       <button class="stage-action fullscreen-button" id="fullscreen-button" type="button" aria-label="Enter full visualizer view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-      <button class="stage-action queue-button" id="queue-button" type="button" aria-label="Open Resonance Hour episodes" aria-controls="catalog-rail" aria-expanded="false"><span class="bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="queue-pill-label">Episodes</span></button>
+      <button class="stage-action queue-button" id="queue-button" type="button" aria-label="Jump to Resonance Hour episodes" aria-controls="catalog-rail"><span class="bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="queue-pill-label">Episodes</span></button>
       <details class="visual-mode-control" id="visual-mode-control">
         <summary id="visual-mode-summary" aria-label="Choose visual" aria-controls="visual-mode-menu" aria-expanded="false"><span>Visual</span><strong id="visual-mode-label">Hex Field</strong><i aria-hidden="true"></i></summary>
         <button class="visual-mode-backdrop" id="visual-mode-backdrop" type="button" tabindex="-1" aria-label="Close visual menu"></button>
@@ -132,22 +134,24 @@
 
     <aside class="player-panel" aria-label="Player controls">
       <div class="player-status"><span class="signal-dot" aria-hidden="true"></span><span id="playback-status">Ready to play</span><span id="track-position">01 / 06</span></div>
-      <div class="now-playing"><p class="eyebrow" id="now-release">4o Resonance Hour — Complete Archive</p><h1 id="track-title">4o Resonance Hour — 2026-12-21</h1><p class="artist-name" id="artist-name">RG · Resonance Hour</p></div>
+      <div class="now-playing"><p class="eyebrow" id="now-release">4o Resonance Hour · Ep. 06</p><h1 id="track-title">Dec 21, 2026</h1><p class="artist-name" id="artist-name">Mon, Dec 21, 2026 · 1:14:10</p></div>
       <div class="timeline">
         <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Track position">
-        <div class="time-row"><time id="elapsed" datetime="PT0S">0:00</time><time id="duration" datetime="PT1M31.917S">1:32</time></div>
+        <div class="time-row"><time id="elapsed" datetime="PT0S">0:00</time><time id="duration" datetime="PT1H14M10S">1:14:10</time></div>
       </div>
       <div class="transport">
-        <button id="previous-button" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6.5 9 12l9 5.5z"/></svg></button>
-        <button class="play-button" id="play-button" type="button" aria-label="Play Somewhere"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
-        <button id="next-button" type="button" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6.5l9 5.5-9 5.5z"/></svg></button>
+        <button id="previous-button" type="button" aria-label="Previous episode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6.5 9 12l9 5.5z"/></svg></button>
+        <button class="skip-button" id="skip-back-button" type="button" aria-label="Rewind 15 seconds">-15s</button>
+        <button class="play-button" id="play-button" type="button" aria-label="Play Dec 21, 2026"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+        <button class="skip-button" id="skip-forward-button" type="button" aria-label="Skip forward 30 seconds">+30s</button>
+        <button id="next-button" type="button" aria-label="Next episode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6.5l9 5.5-9 5.5z"/></svg></button>
       </div>
       <div class="utility-row">
         <button class="mute-button" id="mute-button" type="button" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4zM16 9.25a4 4 0 0 1 0 5.5M18.5 7a7 7 0 0 1 0 10"/></svg></button>
         <input id="volume" type="range" min="0" max="1" value="0.82" step="0.01" aria-label="Volume"><span id="volume-value">82</span><span class="device-volume-note">Device volume</span>
       </div>
       <div class="palette-block">
-        <div class="palette-heading"><span>Artwork signal</span><span id="release-count">Release 01 / 04</span></div>
+        <div class="palette-heading"><span>Artwork signal</span><span id="release-count">Episode 01 / 06</span></div>
         <div class="palette-swatches" id="palette-swatches" aria-label="Active artwork palette"></div>
         <div class="visual-intensity"><span>Visual intensity</span><div class="intensity-options" role="group" aria-label="Visual intensity"><button type="button" data-intensity="standard" aria-pressed="false">Standard</button><button type="button" data-intensity="high" aria-pressed="true">High</button></div></div>
         <div class="variance-block" id="variance-block" data-kind="music">
@@ -170,8 +174,8 @@
           </div>
         </div>
       </div>
-      <div class="source-row"><span>Release source</span><a id="release-link" href="https://music.apple.com/us/album/somewhere/1734039514?i=1734039515" target="_blank" rel="noopener">Release data ↗</a></div>
-      <div class="rights-row" aria-label="Current track rights and source"><p id="rights-credit">All rights go to julez.</p><a id="track-source-link" href="https://www.youtube.com/watch?v=adND60NazvU" target="_blank" rel="noopener">Official source ↗</a></div>
+      <div class="source-row"><span>Archive feed</span><a id="release-link" href="https://doomswitch541-prog.github.io/music/broadcast/" target="_blank" rel="noopener">RG Broadcast ↗</a></div>
+      <div class="rights-row" aria-label="Current episode notes and source"><p id="rights-credit">Ep. 06 · Mon, Dec 21, 2026 · Live per-sentence cadence variance.</p><a id="track-source-link" href="https://doomswitch541-prog.github.io/music/broadcast/" target="_blank" rel="noopener">RG Broadcast ↗</a></div>
     </aside>
   </main>
 

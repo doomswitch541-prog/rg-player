@@ -37,6 +37,8 @@ const elements = {
   playButton: document.querySelector("#play-button"),
   previousButton: document.querySelector("#previous-button"),
   nextButton: document.querySelector("#next-button"),
+  skipBackButton: document.querySelector("#skip-back-button"),
+  skipForwardButton: document.querySelector("#skip-forward-button"),
   seek: document.querySelector("#seek"),
   elapsed: document.querySelector("#elapsed"),
   duration: document.querySelector("#duration"),
@@ -86,8 +88,45 @@ const state = {
   activeSwingRate: 1.0,
   swingWatchTimer: null,
   swingLoadRun: 0,
+  lastSavedPosAt: 0,
+  pendingResumeTime: 0,
   toastTimer: null
 };
+
+function posStorageKey(trackId) {
+  return `rg-player-pos:${trackId}`;
+}
+
+function getSavedPosition(trackId) {
+  try {
+    const n = Number(localStorage.getItem(posStorageKey(trackId)));
+    return Number.isFinite(n) && n > 8 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function savePosition(trackId, seconds, duration) {
+  if (!trackId || !Number.isFinite(seconds)) return;
+  try {
+    if (Number.isFinite(duration) && duration > 30 && seconds >= duration - 15) {
+      localStorage.removeItem(posStorageKey(trackId));
+      return;
+    }
+    if (seconds > 8) {
+      localStorage.setItem(posStorageKey(trackId), String(Math.floor(seconds)));
+    }
+  } catch {}
+}
+
+function skipBy(deltaSeconds) {
+  if (!Number.isFinite(elements.audio.duration) || elements.audio.duration <= 0) return;
+  const next = Math.max(0, Math.min(elements.audio.duration - 0.5, (elements.audio.currentTime || 0) + deltaSeconds));
+  elements.audio.currentTime = next;
+  updateTimeline();
+  stepSwingCue(true);
+  showToast(deltaSeconds < 0 ? `Rewound ${Math.abs(deltaSeconds)}s` : `Skipped +${deltaSeconds}s`);
+}
 
 const swingCuesCache = new Map();
 
@@ -406,15 +445,14 @@ function setModeMenuOpen(open, { restoreFocus = false } = {}) {
 }
 
 function setQueueOpen(open, { restoreFocus = false } = {}) {
-  const expanded = Boolean(open);
-  document.body.dataset.queueOpen = String(expanded);
-  elements.queueButton.setAttribute("aria-expanded", String(expanded));
-  elements.catalogRail.setAttribute("aria-hidden", String(!expanded && window.innerWidth <= 900));
-
-  if (expanded) {
-    requestAnimationFrame(() => elements.queueClose.focus({ preventScroll: true }));
-  } else if (restoreFocus) {
-    elements.queueButton.focus({ preventScroll: true });
+  // On mobile, the Resonance Hour episode playlist is always visible inline right below the player.
+  document.body.dataset.queueOpen = "false";
+  elements.queueButton?.setAttribute("aria-expanded", "false");
+  elements.catalogRail?.removeAttribute("aria-hidden");
+  if (open && elements.catalogRail) {
+    elements.catalogRail.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (!open && restoreFocus) {
+    elements.queueButton?.focus({ preventScroll: true });
   }
 }
 
@@ -497,20 +535,24 @@ async function selectTrack(index, { autoplay = false, updateHistory = true } = {
   updateTrackButtons();
   transitionCover(release, track);
 
-  elements.trackTitle.textContent = track.title;
-  elements.artistName.textContent = track.artist;
-  elements.nowRelease.textContent = releaseDisplayName(release);
-  elements.releaseYear.textContent = release.releaseDate.slice(0, 4);
-  elements.releaseName.textContent = releaseDisplayName(release);
+  const displayDate = track.shortTitle || track.title;
+  const epNum = track.episodeNumber ? `Ep. ${String(track.episodeNumber).padStart(2, "0")}` : `Ep. ${String(tracks.length - boundedIndex).padStart(2, "0")}`;
+  const runtimeLabel = formatTime(track.durationMs / 1000, track.durationMs % 1000 !== 0);
+
+  elements.trackTitle.textContent = displayDate;
+  elements.artistName.textContent = track.dateLabel ? `${track.dateLabel} · ${runtimeLabel}` : track.artist;
+  elements.nowRelease.textContent = isPodcastTrack(track) ? `4o Resonance Hour · ${epNum}` : releaseDisplayName(release);
+  elements.releaseYear.textContent = track.dateLabel || release.releaseDate.slice(0, 4);
+  elements.releaseName.textContent = isPodcastTrack(track) ? `4o Resonance Hour · ${epNum}` : releaseDisplayName(release);
   elements.trackPosition.textContent = `${String(boundedIndex + 1).padStart(2, "0")} / ${String(tracks.length).padStart(2, "0")}`;
-  elements.releaseCount.textContent = `Release ${String(releaseIndex + 1).padStart(2, "0")} / ${String(state.catalog.releases.length).padStart(2, "0")}`;
+  elements.releaseCount.textContent = `Episode ${String(boundedIndex + 1).padStart(2, "0")} / ${String(tracks.length).padStart(2, "0")}`;
   elements.releaseLink.href = release.sourceUrl || track.rights?.sourceUrl || track.youtubeUrl;
   updateRights(track);
-  elements.duration.textContent = formatTime(track.durationMs / 1000, track.durationMs % 1000 !== 0);
+  elements.duration.textContent = runtimeLabel;
   elements.duration.dateTime = track.durationIso;
   elements.audioFormat.textContent = (track.audio.container || track.audio.mimeType?.split("/").at(-1) || "Audio").toUpperCase();
-  elements.playButton.setAttribute("aria-label", `Play ${track.title}`);
-  document.title = `${track.title} — ${track.artist} · RG Player`;
+  elements.playButton.setAttribute("aria-label", `Play ${displayDate}`);
+  document.title = `${displayDate} — 4o Resonance Hour · RG Player`;
   updateMediaSession(track, release);
   if (updateHistory) updateUrl(track);
   try {
@@ -520,16 +562,15 @@ async function selectTrack(index, { autoplay = false, updateHistory = true } = {
   }
 
   if (changedTrack) {
+    state.pendingResumeTime = getSavedPosition(track.id);
     elements.seek.value = "0";
     elements.seek.style.setProperty("--range-fill", "0%");
-    elements.elapsed.textContent = "0:00";
+    elements.elapsed.textContent = state.pendingResumeTime > 0 ? formatTime(state.pendingResumeTime) : "0:00";
     elements.audio.src = resolveTrackAudio(state.catalog, track);
     elements.audio.load();
-    setStatus("Loading library audio");
+    setStatus(state.pendingResumeTime > 0 ? `Resume ${formatTime(state.pendingResumeTime)}` : "Loading library audio");
   }
   void prepareTrackVariance(track);
-
-  if (window.innerWidth <= 900) setQueueOpen(false);
 
   if (autoplay) {
     try {
@@ -558,16 +599,26 @@ function buildTrackList() {
     button.setAttribute("aria-current", String(index === state.currentIndex));
     button.setAttribute("aria-label", `Play ${track.title}`);
     const label = track.shortTitle || track.title;
+    const epNumStr = String(track.episodeNumber || (state.catalog.tracks.length - index)).padStart(2, "0");
+    const dayPrefix = track.dateLabel ? track.dateLabel.split(",")[0] : "";
+    const latestBadge = track.isLatest ? '<span class="ep-latest-pill">NEW</span>' : "";
+    const savedPos = getSavedPosition(track.id);
+    const resumeTag = savedPos > 0 ? `<span class="ep-resume-tag">↻ ${formatTime(savedPos)}</span>` : "";
     button.innerHTML = `
       <span class="track-thumb"><img src="${artworkPath(release)}" alt="" loading="lazy" decoding="async"></span>
-      <span class="track-number">${String(index + 1).padStart(2, "0")}</span>
+      <span class="track-number">${epNumStr}</span>
       <span class="track-copy">
         <strong>${label}</strong>
-        <small>${track.releaseDate} · Resonance Hour</small>
+        <small><span>${dayPrefix ? `${dayPrefix} · ` : ""}Ep. ${epNumStr}</span>${latestBadge}${resumeTag}</small>
       </span>
       <span class="track-duration">${formatTime(track.durationMs / 1000, true)}</span>
     `;
-    button.addEventListener("click", () => selectTrack(index, { autoplay: true }));
+    button.addEventListener("click", () => {
+      void selectTrack(index, { autoplay: true });
+      if (window.innerWidth <= 900) {
+        document.querySelector(".player-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
     item.append(button);
     return item;
   });
@@ -620,6 +671,12 @@ function updateTimeline() {
   }
   elements.elapsed.textContent = formatTime(elements.audio.currentTime);
   elements.elapsed.dateTime = `PT${Math.max(0, Math.floor(elements.audio.currentTime))}S`;
+  const now = Date.now();
+  if (!elements.audio.paused && now - state.lastSavedPosAt > 3000) {
+    state.lastSavedPosAt = now;
+    const track = state.catalog?.tracks?.[state.currentIndex];
+    if (track) savePosition(track.id, elements.audio.currentTime, elements.audio.duration);
+  }
 }
 
 function setVolume(value) {
@@ -677,6 +734,8 @@ function bindMediaActions() {
     pause: () => elements.audio.pause(),
     previoustrack: () => selectTrack(state.currentIndex - 1, { autoplay: true }),
     nexttrack: () => selectTrack(state.currentIndex + 1, { autoplay: true }),
+    seekbackward: ({ seekOffset }) => skipBy(-(seekOffset || 15)),
+    seekforward: ({ seekOffset }) => skipBy(seekOffset || 30),
     seekto: ({ seekTime }) => {
       if (Number.isFinite(seekTime)) elements.audio.currentTime = seekTime;
     }
@@ -694,13 +753,14 @@ function bindEvents() {
   elements.playButton.addEventListener("click", togglePlayback);
   elements.previousButton.addEventListener("click", () => selectTrack(state.currentIndex - 1, { autoplay: !elements.audio.paused }));
   elements.nextButton.addEventListener("click", () => selectTrack(state.currentIndex + 1, { autoplay: !elements.audio.paused }));
+  elements.skipBackButton?.addEventListener("click", () => skipBy(-15));
+  elements.skipForwardButton?.addEventListener("click", () => skipBy(30));
   elements.shareButton.addEventListener("click", shareCurrentTrack);
   elements.fullscreenButton.addEventListener("click", toggleFullscreen);
   elements.muteButton.addEventListener("click", toggleMute);
   elements.queueButton.addEventListener("click", (event) => {
     event.stopPropagation();
-    const opening = document.body.dataset.queueOpen !== "true";
-    setQueueOpen(opening, { restoreFocus: !opening });
+    setQueueOpen(true);
   });
   elements.queueClose.addEventListener("click", () => setQueueOpen(false, { restoreFocus: true }));
   elements.queueBackdrop.addEventListener("click", () => setQueueOpen(false, { restoreFocus: true }));
@@ -762,12 +822,23 @@ function bindEvents() {
     stepSwingCue(true);
     startSwingWatch();
   });
+  elements.audio.addEventListener("loadedmetadata", () => {
+    if (state.pendingResumeTime > 0 && Number.isFinite(elements.audio.duration)) {
+      const target = Math.min(state.pendingResumeTime, Math.max(0, elements.audio.duration - 10));
+      state.pendingResumeTime = 0;
+      if (target > 8) {
+        try { elements.audio.currentTime = target; } catch {}
+        updateTimeline();
+      }
+    }
+  });
   elements.audio.addEventListener("pause", () => {
     document.body.dataset.playing = "false";
     stopSwingWatch();
-    if (!elements.audio.ended) setStatus("Paused");
     const track = state.catalog.tracks[state.currentIndex];
-    elements.playButton.setAttribute("aria-label", `Play ${track.title}`);
+    if (track) savePosition(track.id, elements.audio.currentTime, elements.audio.duration);
+    if (!elements.audio.ended) setStatus("Paused");
+    elements.playButton.setAttribute("aria-label", `Play ${track.shortTitle || track.title}`);
   });
   elements.audio.addEventListener("timeupdate", updateTimeline);
   elements.audio.addEventListener("durationchange", () => {
@@ -822,13 +893,9 @@ function bindEvents() {
   });
 
   window.addEventListener("resize", () => {
-    if (window.innerWidth > 900) {
-      document.body.dataset.queueOpen = "false";
-      elements.catalogRail.removeAttribute("aria-hidden");
-      elements.queueButton.setAttribute("aria-expanded", "false");
-    } else if (document.body.dataset.queueOpen !== "true") {
-      elements.catalogRail.setAttribute("aria-hidden", "true");
-    }
+    document.body.dataset.queueOpen = "false";
+    elements.catalogRail.removeAttribute("aria-hidden");
+    elements.queueButton.setAttribute("aria-expanded", "false");
   });
 }
 

@@ -40,7 +40,11 @@ const state = {
 
 function fmtTime(sec) {
   const s = Math.max(0, Math.round(sec || 0));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  return `${m}:${String(r).padStart(2, "0")}`;
 }
 
 function showToast(msg) {
@@ -102,7 +106,8 @@ function syncControls() {
   $("s-vol").value = state.vol; $("o-vol").textContent = `${Math.round(state.vol)}%`;
 
   const intro = activeIntro(), pod = activePod();
-  $("wb-pair-title").textContent = `${intro ? intro.title : "Lo-Fi"} → ${pod ? pod.title : "Resonance Hour"}`;
+  const podLabel = pod ? (pod.dateLabel || pod.shortTitle || pod.title) : "Resonance Hour";
+  $("wb-pair-title").textContent = `${intro ? intro.title : "Lo-Fi"} → ${podLabel}`;
   if (intro) {
     const rel = state.releases.get(intro.releaseId);
     if (rel) {
@@ -377,9 +382,11 @@ async function init() {
   $("wb-lofi-count").textContent = String(state.lofiTracks.length).padStart(2, "0");
   $("wb-pod-count").textContent = String(state.podTracks.length).padStart(2, "0");
 
-  $("wb-episode-select").innerHTML = state.podTracks.map((t) =>
-    `<option value="${t.id}"${t.id === state.podId ? " selected" : ""}>${t.title} (${fmtTime((t.durationMs || 0) / 1000)})</option>`
-  ).join("");
+  $("wb-episode-select").innerHTML = state.podTracks.map((t) => {
+    const epTag = t.episodeNumber ? `Ep. ${String(t.episodeNumber).padStart(2, "0")} · ` : "";
+    const dateTag = t.dateLabel || t.shortTitle || t.title;
+    return `<option value="${t.id}"${t.id === state.podId ? " selected" : ""}>${epTag}${dateTag} (${fmtTime((t.durationMs || 0) / 1000)})</option>`;
+  }).join("");
   $("wb-outro-select").innerHTML = '<option value="">None (episode ends naturally)</option>' + state.lofiTracks.map((t) =>
     `<option value="${t.id}"${t.id === state.outroId ? " selected" : ""}>${t.title} — ${t.artist}</option>`
   ).join("");

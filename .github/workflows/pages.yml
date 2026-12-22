@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p public/visuals public/data public/assets/{icons,share,demo,resonance,podcasts}
-          cp site/{index.html,workbench.html,workbench.css,workbench.js,about.html,styles.css,app.js,visualizer.js,liquid-chrome.js,media-provider.js,.nojekyll} public/
+          cp site/{index.html,workbench.html,workbench.css,workbench.js,nav-drawer.css,nav-drawer.js,about.html,styles.css,app.js,visualizer.js,liquid-chrome.js,media-provider.js,.nojekyll} public/
           cp site/visuals/*.{html,css,js} public/visuals/
           cp site/data/library.json public/data/
           cp site/assets/icons/*.png public/assets/icons/

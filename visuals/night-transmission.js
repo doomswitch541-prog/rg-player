@@ -58,7 +58,11 @@ const state = {
 function formatTime(seconds, round = false) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const whole = round ? Math.round(seconds) : Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+  const hours = Math.floor(whole / 3600);
+  const mins = Math.floor((whole % 3600) / 60);
+  const secs = whole % 60;
+  if (hours > 0) return `${hours}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
 function releaseName(release) {
@@ -108,9 +112,9 @@ function applyTrack(index, { autoplay = false, updateUrl = true } = {}) {
 
   state.currentIndex = nextIndex;
   elements.trackCode.textContent = `TRACK_${String(nextIndex + 1).padStart(2, "0")}`;
-  elements.trackTitle.textContent = track.title;
-  elements.nowPlaying.dataset.titleScale = track.title.length > 18 ? "compact" : "display";
-  elements.artistName.textContent = track.artist;
+  elements.trackTitle.textContent = track.shortTitle || track.title;
+  elements.nowPlaying.dataset.titleScale = (track.shortTitle || track.title).length > 18 ? "compact" : "display";
+  elements.artistName.textContent = track.dateLabel ? `${track.dateLabel} · ${track.artist}` : track.artist;
   elements.mixName.textContent = versionName(track, release);
   elements.metaArtist.textContent = track.artist;
   elements.metaTrack.textContent = track.title;

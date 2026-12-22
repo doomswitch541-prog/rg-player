@@ -2700,14 +2700,194 @@ html[data-ready="true"] .site-footer {
     display: none;
   }
   .visual-stage {
-    min-height: 290px !important;
-    max-height: 43svh !important;
+    min-height: 270px !important;
+    max-height: 39svh !important;
   }
   .visual-anchor {
-    width: min(50vw, 196px) !important;
+    width: min(46vw, 184px) !important;
+  }
+  .player-panel .now-playing {
+    margin: 16px 0 18px !important;
   }
   .player-panel .now-playing h1 {
-    font-size: 26px !important;
+    font-size: 28px !important;
     line-height: 1.06 !important;
+  }
+}
+
+/* ── Cohesive Inline Mobile Playlist, Date Badges & 5-Button Podcast Transport ── */
+.transport {
+  grid-template-columns: 42px 48px 66px 48px 42px;
+  justify-content: center;
+  gap: 8px;
+}
+.transport .skip-button {
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  color: var(--ink);
+  font: 600 11px/1 var(--utility);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 120ms ease;
+}
+.transport .skip-button:hover,
+.transport .skip-button:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.transport .skip-button:active {
+  transform: scale(0.95);
+}
+
+.track-copy strong {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track-copy small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+@media (min-width: 1180px) {
+  .experience {
+    grid-template-columns: 288px minmax(0, 1fr) 368px;
+  }
+}
+.ep-latest-pill {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 214, 160, 0.55);
+  background: rgba(244, 214, 160, 0.14);
+  color: #f4d6a0;
+  font: 700 8.5px/1.1 var(--utility);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ep-resume-tag {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.catalog-rail .track-select {
+  grid-template-columns: 34px 20px minmax(0, 1fr) auto;
+  column-gap: 10px;
+}
+.catalog-rail .track-number {
+  min-width: 0;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: nowrap;
+}
+.catalog-rail .rail-links {
+  gap: 4px 16px;
+}
+
+/* Mobile & Tablet (<= 900px): Show Resonance Hour Playlist INLINE directly below Player! */
+@media (max-width: 900px) {
+  .experience {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  .visual-stage {
+    order: 1;
+  }
+  .player-panel {
+    order: 2;
+    min-height: 0 !important;
+    padding: 18px max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left)) !important;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .catalog-rail {
+    order: 3;
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    transform: none !important;
+    display: block !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 44%, var(--bg)) 0%, var(--bg) 100%) !important;
+    box-shadow: none !important;
+    padding: 20px max(16px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+    overflow: visible !important;
+  }
+  .catalog-rail .rail-mobile-head,
+  .queue-backdrop {
+    display: none !important;
+  }
+  .catalog-rail .catalog-scroll {
+    overflow: visible !important;
+    padding-right: 0 !important;
+  }
+  .catalog-rail .track-list {
+    display: grid;
+    gap: 8px;
+  }
+  .catalog-rail .track-item {
+    border-top: 0 !important;
+  }
+  .catalog-rail .track-select {
+    min-height: 62px !important;
+    padding: 10px 12px !important;
+    border-radius: 12px;
+    border: 1px solid var(--faint);
+    background: color-mix(in srgb, var(--surface) 46%, rgba(8, 12, 22, 0.72));
+  }
+  .catalog-rail .track-select[aria-current="true"] {
+    border-color: color-mix(in srgb, var(--accent) 62%, rgba(244, 214, 160, 0.35));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), rgba(10, 15, 28, 0.9));
+  }
+  .queue-button {
+    width: auto !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 11px !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+  }
+  .queue-button .queue-pill-label {
+    display: inline !important;
+    font: 600 9.5px/1 var(--utility);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .fullscreen-button {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  .visual-mode-control {
+    left: auto !important;
+    right: 58px !important;
+  }
+  .visual-mode-control summary {
+    min-height: 36px !important;
+    padding: 0 10px !important;
+  }
+  .visual-anchor {
+    top: 54% !important;
+    width: min(44vw, 174px) !important;
+  }
+  .transport {
+    grid-template-columns: 44px 52px 62px 52px 44px !important;
+    gap: 6px !important;
   }
 }
