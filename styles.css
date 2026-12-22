@@ -1612,6 +1612,50 @@ body[data-playing="true"] .play-button .pause-icon {
   background: var(--highlight);
 }
 
+/* ── Cohesive 5-Room Site Nav Strip + Workbench Callout + Mobile Ergonomics ── */
+.site-nav-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.workbench-callout {
+  display: grid;
+  gap: 3px;
+  margin: 14px 18px 8px 0;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--hairline));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  text-decoration: none;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.workbench-callout:hover {
+  border-color: var(--highlight);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.workbench-callout span {
+  color: var(--highlight);
+  font: 700 10px/1.2 var(--utility);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.workbench-callout small {
+  color: var(--muted);
+  font: 9px/1.3 var(--utility);
+  letter-spacing: 0.05em;
+}
+
+.queue-pill-label {
+  display: none;
+  margin-left: 7px;
+  font: 10px/1 var(--utility);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .catalog-rail .rail-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1626,31 +1670,84 @@ body[data-playing="true"] .play-button .pause-icon {
   padding-right: 18px;
 }
 
-/* Keep long podcast titles & 4-link masthead nav flush with 0px overflow on desktop and phones */
+/* Keep long podcast titles & 5-link masthead nav flush with 0px overflow on desktop and phones */
 .now-playing h1 {
   overflow-wrap: break-word;
   word-break: break-word;
 }
 .player-panel .now-playing h1 {
-  font-size: clamp(28px, 2.6vw, 44px);
+  font-size: clamp(26px, 2.5vw, 42px);
+}
+@media (max-width: 900px) {
+  .queue-pill-label {
+    display: none;
+  }
 }
 @media (max-width: 680px) {
+  .masthead {
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+    padding: max(12px, env(safe-area-inset-top)) 14px 10px 14px;
+    min-height: 0;
+  }
+  .archive-tally {
+    display: none;
+  }
   .masthead-actions {
-    flex-wrap: wrap;
-    gap: 4px;
-    justify-content: flex-start;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
     max-width: 100%;
   }
+  .site-nav-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 2px;
+  }
+  .site-nav-strip::-webkit-scrollbar {
+    display: none;
+  }
   .masthead-actions .text-button {
+    flex: none;
     padding: 0 8px;
-    font-size: 11px;
-    min-height: 38px;
+    font-size: 10.5px;
+    min-height: 36px;
+    white-space: nowrap;
   }
   .masthead-actions .share-button {
+    flex: none;
     padding: 0 10px;
     gap: 5px;
-    font-size: 11px;
-    min-height: 38px;
+    font-size: 10.5px;
+    min-height: 36px;
+  }
+  .visual-stage {
+    min-height: 300px !important;
+    max-height: 44svh !important;
+  }
+  .visual-anchor .cover-frame {
+    width: min(52vw, 198px) !important;
+  }
+  .player-panel {
+    padding: 16px 16px 24px !important;
+  }
+  .player-panel .now-playing h1 {
+    font-size: 26px !important;
+    line-height: 1.05 !important;
+  }
+  .pace-options button {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 9.5px;
+  }
+  .variance-slider-row input[type="range"] {
+    height: 32px;
   }
 }
 
@@ -2532,5 +2629,85 @@ html[data-ready="true"] .site-footer {
   .player-panel,
   .stage-action {
     background: color-mix(in srgb, var(--bg) 94%, var(--surface));
+  }
+}
+
+/* ── Final Cascade Polish: Cohesive Desktop & Mobile Masthead + Stage Ergonomics ── */
+.masthead {
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+}
+.archive-tally {
+  justify-self: center;
+  gap: 16px;
+}
+@media (max-width: 1220px) {
+  .archive-tally {
+    display: none;
+  }
+  .masthead {
+    grid-template-columns: auto 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: max(12px, env(safe-area-inset-top)) 14px 10px 14px;
+    min-height: 0;
+  }
+  .masthead-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    justify-self: stretch;
+    border-top: 1px solid var(--faint);
+    padding-top: 6px;
+  }
+  .site-nav-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 2px;
+  }
+  .site-nav-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .masthead-actions .text-button {
+    flex: none;
+    padding: 0 7px;
+    font-size: 10px;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+  .masthead-actions .share-button {
+    flex: none;
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 10px;
+    min-height: 34px;
+    white-space: nowrap;
+  }
+  .wb-page .masthead-actions .share-button,
+  .about-page .masthead-actions .share-button {
+    display: none;
+  }
+  .visual-stage {
+    min-height: 290px !important;
+    max-height: 43svh !important;
+  }
+  .visual-anchor {
+    width: min(50vw, 196px) !important;
+  }
+  .player-panel .now-playing h1 {
+    font-size: 26px !important;
+    line-height: 1.06 !important;
   }
 }

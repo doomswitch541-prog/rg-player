@@ -3,24 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#04131d">
+  <meta name="theme-color" content="#060913">
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="index, follow">
-  <meta name="description" content="RG Player — a phone-first, artwork-reactive listening instrument.">
+  <meta name="description" content="RG Player — 4o Resonance Hour archive with artwork-reactive visuals, live cadence variance, and a Lo-Fi Intro Workbench.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="RG Player">
-  <meta property="og:description" content="Music gives it color. Explore artwork-reactive listening rooms built for phones.">
+  <meta property="og:title" content="RG Player · 4o Resonance Hour">
+  <meta property="og:description" content="4o Resonance Hour archive with live cadence variance, artwork-reactive listening rooms, and Lo-Fi Intro Workbench.">
   <meta property="og:url" content="https://doomswitch541-prog.github.io/rg-player/">
   <meta property="og:image" content="https://doomswitch541-prog.github.io/rg-player/assets/share/rg-player-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="RG Player artwork-reactive visual field">
   <meta name="twitter:card" content="summary_large_image">
-  <title>RG Player</title>
-  <link rel="icon" type="image/jpeg" href="assets/resonance/artwork/2024-julez-somewhere.jpg">
+  <title>RG Player · 4o Resonance Hour</title>
+  <link rel="icon" type="image/svg+xml" href="assets/podcasts/resonance-hour-cover.svg">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261221-1">
-  <script type="module" src="app.js?v=20261221-1"></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-1">
+  <script type="module" src="app.js?v=20261222-1"></script>
 </head>
 <body>
   <div class="art-wash" id="art-wash" aria-hidden="true"></div>
@@ -35,17 +35,20 @@
       </span>
     </a>
 
-    <div class="archive-tally" aria-label="Library totals">
-      <span><strong id="track-total">04</strong> tracks</span>
-      <span><strong id="release-total">04</strong> releases</span>
-      <span><strong id="runtime-total">8:55</strong> runtime</span>
+    <div class="archive-tally" aria-label="Archive totals">
+      <span><strong id="track-total">06</strong> episodes</span>
+      <span><strong id="release-total">04</strong> lo-fi beds</span>
+      <span><strong id="runtime-total">4:04:37</strong> runtime</span>
     </div>
 
     <div class="masthead-actions">
-      <a class="text-button" href="index.html" aria-current="page">Player</a>
-      <a class="text-button" href="visuals/">Visuals</a>
-      <a class="text-button" href="visuals/night-transmission.html">Night</a>
-      <a class="text-button" href="about.html">About</a>
+      <nav class="site-nav-strip" aria-label="RG Player rooms">
+        <a class="text-button" href="index.html" aria-current="page">Player</a>
+        <a class="text-button" href="workbench.html">Workbench</a>
+        <a class="text-button" href="visuals/">Visuals</a>
+        <a class="text-button" href="visuals/night-transmission.html">Night</a>
+        <a class="text-button" href="about.html">About</a>
+      </nav>
       <button class="share-button" id="share-button" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.75 8.75 12 5.5l3.25 3.25M12 5.75v9.5M6.75 11.75H5.5a1.5 1.5 0 0 0-1.5 1.5v5.25A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-5.25a1.5 1.5 0 0 0-1.5-1.5h-1.25"/></svg>
         <span>Share</span>
@@ -61,22 +64,21 @@
       </div>
       <div class="catalog-scroll" id="catalog-scroll">
         <div class="rail-heading">
-          <span>Library chronology</span>
+          <span>Resonance Hour</span>
           <span class="rail-heading-rule" aria-hidden="true"></span>
-          <span class="rail-track-count" id="rail-track-count" aria-label="9 tracks">09</span>
-        </div>
-        <div class="catalog-filters" role="group" aria-label="Filter library">
-          <button type="button" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" data-filter="music" aria-pressed="false">Music</button>
-          <button type="button" data-filter="podcast" aria-pressed="false">Podcasts</button>
+          <span class="rail-track-count" id="rail-track-count" aria-label="6 episodes">06</span>
         </div>
         <ol class="track-list" id="track-list"></ol>
+        <a class="workbench-callout" href="workbench.html">
+          <span>Lo-Fi Intro Workbench</span>
+          <small>4 songs · fade in / out editor →</small>
+        </a>
         <div class="rail-foot">
-          <div class="rail-context"><span>Personal listening room</span><span>Music · Resonance Hour</span></div>
+          <div class="rail-context"><span>4o Resonance Hour</span><span>Complete archive</span></div>
           <div class="rail-links">
+            <a href="workbench.html"><span>Workbench</span><span aria-hidden="true">›</span></a>
             <a href="visuals/"><span>Visuals</span><span aria-hidden="true">›</span></a>
             <a href="visuals/night-transmission.html"><span>Night</span><span aria-hidden="true">›</span></a>
-            <a href="about.html"><span>About</span><span aria-hidden="true">›</span></a>
             <a href="https://doomswitch541-prog.github.io/music/broadcast/" target="_blank" rel="noopener"><span>Radio</span><span aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -91,17 +93,17 @@
       <canvas class="liquid-chrome-canvas liquid-chrome-fallback" id="liquid-chrome-fallback" aria-hidden="true"></canvas>
       <div class="visual-anchor" id="visual-anchor">
         <div class="cover-frame">
-          <img id="stage-cover" src="assets/resonance/artwork/2024-julez-somewhere.jpg" alt="Somewhere cover art">
+          <img id="stage-cover" src="assets/podcasts/resonance-hour-cover.svg" alt="4o Resonance Hour cover art">
           <div class="cover-sheen" aria-hidden="true"></div>
           <div class="cover-border-orbit" aria-hidden="true"><i></i><i></i></div>
           <svg class="cover-border-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="98" height="98" pathLength="1"/></svg>
         </div>
-        <div class="release-caption"><span id="release-year">2024</span><span class="caption-rule" aria-hidden="true"></span><span id="release-name">Somewhere — Single</span></div>
+        <div class="release-caption"><span id="release-year">2026</span><span class="caption-rule" aria-hidden="true"></span><span id="release-name">4o Resonance Hour — Complete Archive</span></div>
       </div>
 
       <div class="stage-meter" aria-hidden="true"><span>B</span><i id="bass-meter"></i><span>M</span><i id="mid-meter"></i><span>T</span><i id="treble-meter"></i></div>
       <button class="stage-action fullscreen-button" id="fullscreen-button" type="button" aria-label="Enter full visualizer view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-      <button class="stage-action queue-button" id="queue-button" type="button" aria-label="Open track list" aria-controls="catalog-rail" aria-expanded="false"><span class="bars" aria-hidden="true"><span></span><span></span><span></span></span></button>
+      <button class="stage-action queue-button" id="queue-button" type="button" aria-label="Open Resonance Hour episodes" aria-controls="catalog-rail" aria-expanded="false"><span class="bars" aria-hidden="true"><span></span><span></span><span></span></span><span class="queue-pill-label">Episodes</span></button>
       <details class="visual-mode-control" id="visual-mode-control">
         <summary id="visual-mode-summary" aria-label="Choose visual" aria-controls="visual-mode-menu" aria-expanded="false"><span>Visual</span><strong id="visual-mode-label">Hex Field</strong><i aria-hidden="true"></i></summary>
         <button class="visual-mode-backdrop" id="visual-mode-backdrop" type="button" tabindex="-1" aria-label="Close visual menu"></button>
@@ -129,8 +131,8 @@
     </section>
 
     <aside class="player-panel" aria-label="Player controls">
-      <div class="player-status"><span class="signal-dot" aria-hidden="true"></span><span id="playback-status">Ready to play</span><span id="track-position">01 / 04</span></div>
-      <div class="now-playing"><p class="eyebrow" id="now-release">Somewhere — Single</p><h1 id="track-title">Somewhere</h1><p class="artist-name" id="artist-name">julez</p></div>
+      <div class="player-status"><span class="signal-dot" aria-hidden="true"></span><span id="playback-status">Ready to play</span><span id="track-position">01 / 06</span></div>
+      <div class="now-playing"><p class="eyebrow" id="now-release">4o Resonance Hour — Complete Archive</p><h1 id="track-title">4o Resonance Hour — 2026-12-21</h1><p class="artist-name" id="artist-name">RG · Resonance Hour</p></div>
       <div class="timeline">
         <input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Track position">
         <div class="time-row"><time id="elapsed" datetime="PT0S">0:00</time><time id="duration" datetime="PT1M31.917S">1:32</time></div>

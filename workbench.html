@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060913">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="RG Player Lo-Fi Intro Workbench — audition untouched lo-fi beds, dial fade-in/fade-out crossfades into 4o Resonance Hour episodes, and generate local ffmpeg stitch commands.">
+  <title>Intro Workbench — RG Player</title>
+  <link rel="icon" type="image/svg+xml" href="assets/podcasts/resonance-hour-cover.svg">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=20261222-1">
+  <link rel="stylesheet" href="workbench.css?v=20261222-1">
+  <script type="module" src="workbench.js?v=20261222-1"></script>
+</head>
+<body class="wb-page">
+  <div class="art-wash" id="wb-wash" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <a class="identity" href="index.html" aria-label="RG Player home">
+      <span class="identity-mark"><span>RG</span></span>
+      <span class="identity-copy">
+        <strong>RG Player</strong>
+        <small>Lo-Fi Intro Workbench</small>
+      </span>
+    </a>
+
+    <div class="archive-tally" aria-label="Workbench totals">
+      <span><strong id="wb-lofi-count">04</strong> lo-fi beds</span>
+      <span><strong id="wb-pod-count">06</strong> episodes</span>
+      <span><strong>READ-ONLY</strong> originals</span>
+    </div>
+
+    <div class="masthead-actions">
+      <nav class="site-nav-strip" aria-label="RG Player rooms">
+        <a class="text-button" href="index.html">Player</a>
+        <a class="text-button" href="workbench.html" aria-current="page">Workbench</a>
+        <a class="text-button" href="visuals/">Visuals</a>
+        <a class="text-button" href="visuals/night-transmission.html">Night</a>
+        <a class="text-button" href="about.html">About</a>
+      </nav>
+      <a class="share-button" href="index.html">Open Player</a>
+    </div>
+  </header>
+
+  <main class="wb-shell">
+    <!-- LEFT COLUMN: The 4 Untouched Lo-Fi Songs -->
+    <section class="wb-panel wb-lofi-panel" aria-label="Lo-fi song library">
+      <header class="wb-head">
+        <div>
+          <p class="wb-kicker">UNTOUCHED LO-FI BEDS</p>
+          <h1>Fade-in &amp; Fade-out<br>Intro Bench</h1>
+        </div>
+        <span class="wb-pill" id="wb-status">READY</span>
+      </header>
+      <p class="wb-note">Original lo-fi tracks stay read-only in <code>assets/resonance/audio/</code>. Solo them cleanly or pair one with any 4o Resonance Hour episode to dial exact fade-in, fade-out, and crossfade timing.</p>
+
+      <div class="wb-track-list" id="wb-lofi-list"></div>
+
+      <div class="wb-episode-box">
+        <label for="wb-episode-select">Target Resonance Hour Episode</label>
+        <select id="wb-episode-select"></select>
+      </div>
+
+      <div class="wb-episode-box">
+        <label for="wb-outro-select">Optional Outro Fade Track</label>
+        <select id="wb-outro-select">
+          <option value="">None (episode ends naturally)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Live Envelope Preview + Fade Controls + FFmpeg Export -->
+    <section class="wb-stage" aria-label="Fade envelope and preview">
+      <div class="wb-panel">
+        <div class="wb-head">
+          <div>
+            <p class="wb-kicker">TRANSITION ENVELOPE · LIVE WEB AUDIO</p>
+            <h2 id="wb-pair-title">Somewhere → 4o Resonance Hour — 2026-12-21</h2>
+          </div>
+          <div class="wb-presets" role="group" aria-label="Fade presets">
+            <button type="button" data-preset="quick">Quick 6s</button>
+            <button type="button" data-preset="warm" aria-pressed="true">Warm 12s</button>
+            <button type="button" data-preset="drift">Late Night 20s</button>
+          </div>
+        </div>
+
+        <div class="wb-canvas-wrap">
+          <canvas id="wb-env-canvas" width="900" height="220" aria-label="Intro fade-in and crossfade envelope"></canvas>
+          <div class="wb-legend">
+            <span><i class="lg-intro"></i>Intro Lo-Fi Bed</span>
+            <span><i class="lg-pod"></i>4o Resonance Hour Entry</span>
+            <span id="wb-playhead-label">0.0s / 24.0s preview</span>
+          </div>
+        </div>
+
+        <div class="wb-transport">
+          <button type="button" class="wb-btn primary" id="wb-preview-btn">▶ Preview Intro → Episode</button>
+          <button type="button" class="wb-btn" id="wb-stop-btn" disabled>⏹ Stop</button>
+          <button type="button" class="wb-btn" id="wb-solo-btn">♪ Solo Intro Song</button>
+        </div>
+
+        <div class="wb-sliders">
+          <label class="wb-ctl">
+            <span>Intro Start Offset <output id="o-offset">4.0s</output></span>
+            <input type="range" id="s-offset" min="0" max="60" step="0.5" value="4">
+          </label>
+          <label class="wb-ctl">
+            <span>Intro Length <output id="o-len">12.0s</output></span>
+            <input type="range" id="s-len" min="4" max="35" step="0.5" value="12">
+          </label>
+          <label class="wb-ctl">
+            <span>Fade-In <output id="o-fin">2.5s</output></span>
+            <input type="range" id="s-fin" min="0" max="8" step="0.25" value="2.5">
+          </label>
+          <label class="wb-ctl">
+            <span>Fade-Out <output id="o-fout">4.5s</output></span>
+            <input type="range" id="s-fout" min="0.5" max="12" step="0.25" value="4.5">
+          </label>
+          <label class="wb-ctl">
+            <span>Podcast Overlap <output id="o-overlap">3.0s</output></span>
+            <input type="range" id="s-overlap" min="0" max="8" step="0.25" value="3">
+          </label>
+          <label class="wb-ctl">
+            <span>Intro Bed Volume <output id="o-vol">78%</output></span>
+            <input type="range" id="s-vol" min="20" max="100" step="2" value="78">
+          </label>
+        </div>
+      </div>
+
+      <div class="wb-panel">
+        <div class="wb-head">
+          <div>
+            <p class="wb-kicker">NON-DESTRUCTIVE LOCAL STITCH (POWERSHELL)</p>
+            <h2>Ready-to-Run FFmpeg Command</h2>
+          </div>
+          <button type="button" class="wb-btn primary" id="wb-copy-cmd">Copy Command</button>
+        </div>
+        <p class="wb-note">Writes a brand-new stitched <code>.m4a</code> using your exact fade curves above — never modifies the original lo-fi songs or source episode.</p>
+        <pre class="wb-code" id="wb-ffmpeg-cmd"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-rights">All lo-fi rights remain with julez, Antent, and dreamscape · Originals stay read-only.</p>
+    <p><a href="index.html">Player</a> · <a href="visuals/">Visuals</a> · <a href="visuals/night-transmission.html">Night</a> · <a href="about.html">About</a></p>
+    <p class="footer-state"><span>WEB AUDIO</span><span aria-hidden="true">·</span><span>FFMPEG READY</span></p>
+  </footer>
+
+  <audio id="wb-intro-audio" preload="auto" playsinline crossorigin="anonymous"></audio>
+  <audio id="wb-pod-audio" preload="metadata" playsinline crossorigin="anonymous"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

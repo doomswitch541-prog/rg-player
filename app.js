@@ -307,21 +307,21 @@ function updateRights(track) {
 }
 
 function hydrateCatalogChrome() {
-  const artistName = state.catalog.artist?.name || "Personal library";
-  const initials = artistName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "RG";
+  const artistName = state.catalog.artist?.name || "RG Player";
+  const initials = "RG";
   const trackCount = state.catalog.tracks.length;
-  const releaseCount = state.catalog.releases.length;
+  const lofiCount = state.lofiCount || 0;
   const runtimeSeconds = state.catalog.tracks.reduce((total, track) => total + (track.durationMs || 0), 0) / 1000;
   elements.identityMark.textContent = initials;
   elements.identityName.textContent = artistName;
-  elements.identitySubtitle.textContent = state.catalog.subtitle || "Artwork-reactive library";
-  elements.railBrand.textContent = artistName;
+  elements.identitySubtitle.textContent = state.catalog.subtitle || "4o Resonance Hour · Audio-reactive listening room";
+  elements.railBrand.textContent = "Resonance Hour";
   elements.artistName.textContent = artistName;
   elements.trackTotal.textContent = String(trackCount).padStart(2, "0");
-  elements.releaseTotal.textContent = String(releaseCount).padStart(2, "0");
+  elements.releaseTotal.textContent = String(lofiCount).padStart(2, "0");
   elements.runtimeTotal.textContent = formatTime(runtimeSeconds, true);
   elements.railTrackCount.textContent = String(trackCount).padStart(2, "0");
-  elements.railTrackCount.setAttribute("aria-label", `${trackCount} tracks`);
+  elements.railTrackCount.setAttribute("aria-label", `${trackCount} episodes`);
 }
 
 function showToast(message) {
@@ -557,13 +557,13 @@ function buildTrackList() {
     button.style.setProperty("--track-highlight", release.palette.highlight);
     button.setAttribute("aria-current", String(index === state.currentIndex));
     button.setAttribute("aria-label", `Play ${track.title}`);
-    const kindBadge = kind === "podcast" ? '<span class="track-kind">POD</span>' : "";
+    const label = track.shortTitle || track.title;
     button.innerHTML = `
       <span class="track-thumb"><img src="${artworkPath(release)}" alt="" loading="lazy" decoding="async"></span>
       <span class="track-number">${String(index + 1).padStart(2, "0")}</span>
       <span class="track-copy">
-        <strong>${track.title}${kindBadge}</strong>
-        <small>${release.releaseDate.slice(0, 4)} · ${release.title}</small>
+        <strong>${label}</strong>
+        <small>${track.releaseDate} · Resonance Hour</small>
       </span>
       <span class="track-duration">${formatTime(track.durationMs / 1000, true)}</span>
     `;
@@ -836,7 +836,12 @@ async function initialize() {
   try {
     const response = await fetch("data/library.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`Catalog request failed: ${response.status}`);
-    state.catalog = await response.json();
+    const rawCatalog = await response.json();
+    // Centerpiece: Main Player spotlights 4o Resonance Hour episodes; lo-fi songs live cleanly in workbench.html!
+    const allTracks = Array.isArray(rawCatalog.tracks) ? rawCatalog.tracks : [];
+    const podcastTracks = allTracks.filter((t) => t.kind === "podcast" || t.cues);
+    state.lofiCount = allTracks.filter((t) => t.kind === "lofi-intro" || (!t.kind && !t.cues)).length;
+    state.catalog = { ...rawCatalog, tracks: podcastTracks.length ? podcastTracks : allTracks };
     state.releases = new Map(state.catalog.releases.map((release) => [release.id, release]));
     hydrateCatalogChrome();
     elements.catalogRights.textContent = state.catalog.rights?.defaults?.credit || "Music rights remain with their respective owner.";
