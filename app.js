@@ -49,6 +49,12 @@ const elements = {
   queueClose: document.querySelector("#queue-close"),
   queueBackdrop: document.querySelector("#queue-backdrop"),
   intensityButtons: [...document.querySelectorAll("[data-intensity]")],
+  filterButtons: [...document.querySelectorAll("[data-filter]")],
+  varianceBlock: document.querySelector("#variance-block"),
+  varianceReadout: document.querySelector("#variance-readout"),
+  varianceSlider: document.querySelector("#variance-slider"),
+  variancePercent: document.querySelector("#variance-percent"),
+  paceButtons: [...document.querySelectorAll("[data-pace]")],
   visualModeControl: document.querySelector("#visual-mode-control"),
   visualModeSummary: document.querySelector("#visual-mode-summary"),
   visualModeLabel: document.querySelector("#visual-mode-label"),
@@ -72,8 +78,18 @@ const state = {
   lastVolume: 0.82,
   visualIntensity: "high",
   visualMode: "hex-field",
+  catalogFilter: "all",
+  varianceAmount: 55,
+  podcastPace: 1.0,
+  activeSwingCues: null,
+  activeSwingCueIndex: -1,
+  activeSwingRate: 1.0,
+  swingWatchTimer: null,
+  swingLoadRun: 0,
   toastTimer: null
 };
+
+const swingCuesCache = new Map();
 
 const visualizer = new ArtworkVisualizer({
   canvas: elements.canvas,
@@ -91,9 +107,184 @@ const visualizer = new ArtworkVisualizer({
 function formatTime(seconds, roundSeconds = false) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const wholeSeconds = roundSeconds ? Math.round(seconds) : Math.floor(seconds);
-  const minutes = Math.floor(wholeSeconds / 60);
+  const hours = Math.floor(wholeSeconds / 3600);
+  const minutes = Math.floor((wholeSeconds % 3600) / 60);
   const remaining = wholeSeconds % 60;
+  if (hours > 0) {
+    return `${hours}:${minutes.toString().padStart(2, "0")}:${remaining.toString().padStart(2, "0")}`;
+  }
   return `${minutes}:${remaining.toString().padStart(2, "0")}`;
+}
+
+// ── Orb-Style Podcast Cadence Variance Engine (Resonance Hour cues.json) ──
+function applyPitchPreserve(el) {
+  if (!el) return;
+  try { el.preservesPitch = true; } catch {}
+  try { el.webkitPreservesPitch = true; } catch {}
+  try { el.mozPreservesPitch = true; } catch {}
+}
+
+function stopSwingWatch() {
+  if (state.swingWatchTimer !== null) {
+    window.clearInterval(state.swingWatchTimer);
+    state.swingWatchTimer = null;
+  }
+}
+
+function isPodcastTrack(track) {
+  return Boolean(track && (track.kind === "podcast" || track.cues));
+}
+
+function rollSwingRate() {
+  const amt = Math.max(0, Math.min(100, Number(state.varianceAmount) || 0)) / 100;
+  if (amt <= 0) return state.podcastPace;
+  // Smooth continuous spread controlled by 0..100% slider (at 55% matches classic Resonance Hour 0.90x..1.32x feel)
+  const spread = amt * 0.72;
+  const lo = Math.max(0.76, 1 - spread * 0.28);
+  const factor = lo + Math.random() * spread;
+  return Math.round(Math.max(0.75, Math.min(1.85, state.podcastPace * factor)) * 100) / 100;
+}
+
+function cueIndexAt(cues, timeSec) {
+  let lo = 0;
+  let hi = cues.length - 1;
+  let ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (cues[mid] <= timeSec + 0.04) { ans = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  return ans;
+}
+
+function updateVarianceUi(lineIdx = -1, totalLines = 0) {
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  const pod = isPodcastTrack(track);
+  if (elements.varianceBlock) elements.varianceBlock.dataset.kind = pod ? "podcast" : "music";
+  if (elements.varianceSlider && Number(elements.varianceSlider.value) !== state.varianceAmount) {
+    elements.varianceSlider.value = String(state.varianceAmount);
+  }
+  if (elements.variancePercent) elements.variancePercent.textContent = `${state.varianceAmount}%`;
+  elements.paceButtons.forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(Math.abs(Number(btn.dataset.pace) - state.podcastPace) < 0.01));
+  });
+  if (!elements.varianceReadout) return;
+  if (!pod) {
+    elements.varianceReadout.textContent = "Music · native 1.00×";
+    return;
+  }
+  if (state.varianceAmount <= 0) {
+    elements.varianceReadout.textContent = `Steady · ${state.podcastPace.toFixed(2)}×`;
+    return;
+  }
+  const lineTag = totalLines > 0 && lineIdx >= 0 ? ` · L${lineIdx + 1}/${totalLines}` : "";
+  elements.varianceReadout.textContent = `🎲 ${state.activeSwingRate.toFixed(2)}×${lineTag}`;
+}
+
+function stepSwingCue(force = false) {
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  if (!isPodcastTrack(track)) return;
+  if (!force && elements.audio.paused) return;
+  const cues = state.activeSwingCues;
+  if (!cues?.length) {
+    applyPitchPreserve(elements.audio);
+    state.activeSwingRate = state.podcastPace;
+    try { elements.audio.playbackRate = state.podcastPace; } catch {}
+    updateVarianceUi();
+    return;
+  }
+  const idx = cueIndexAt(cues, elements.audio.currentTime || 0);
+  if (!force && idx === state.activeSwingCueIndex) return;
+  state.activeSwingCueIndex = idx;
+  state.activeSwingRate = rollSwingRate();
+  applyPitchPreserve(elements.audio);
+  try { elements.audio.playbackRate = state.activeSwingRate; } catch {}
+  updateVarianceUi(idx, cues.length);
+}
+
+function startSwingWatch() {
+  stopSwingWatch();
+  const track = state.catalog?.tracks?.[state.currentIndex];
+  if (!isPodcastTrack(track)) return;
+  state.swingWatchTimer = window.setInterval(() => stepSwingCue(false), 120);
+}
+
+async function prepareTrackVariance(track) {
+  state.swingLoadRun += 1;
+  const run = state.swingLoadRun;
+  stopSwingWatch();
+  state.activeSwingCues = null;
+  state.activeSwingCueIndex = -1;
+  state.activeSwingRate = 1.0;
+
+  // Songs ALWAYS stay untouched at native 1.00x!
+  if (!isPodcastTrack(track)) {
+    try { elements.audio.playbackRate = 1.0; } catch {}
+    updateVarianceUi();
+    return;
+  }
+
+  applyPitchPreserve(elements.audio);
+  state.activeSwingRate = state.podcastPace;
+  try { elements.audio.playbackRate = state.podcastPace; } catch {}
+  updateVarianceUi();
+
+  if (!track.cues) return;
+  if (swingCuesCache.has(track.cues)) {
+    state.activeSwingCues = swingCuesCache.get(track.cues);
+    stepSwingCue(true);
+    if (!elements.audio.paused) startSwingWatch();
+    return;
+  }
+  try {
+    const r = await fetch(track.cues, { headers: { Accept: "application/json" } });
+    if (!r.ok) return;
+    const arr = await r.json();
+    if (run !== state.swingLoadRun) return;
+    const clean = Array.isArray(arr) ? arr.filter((n) => typeof n === "number" && Number.isFinite(n)) : [];
+    if (!clean.length) return;
+    swingCuesCache.set(track.cues, clean);
+    state.activeSwingCues = clean;
+    stepSwingCue(true);
+    if (!elements.audio.paused) startSwingWatch();
+  } catch {
+    updateVarianceUi();
+  }
+}
+
+function setVarianceAmount(val, { persist = true } = {}) {
+  state.varianceAmount = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+  if (persist) {
+    try { localStorage.setItem("rg-player-variance-amount", String(state.varianceAmount)); } catch {}
+  }
+  stepSwingCue(true);
+  updateVarianceUi(state.activeSwingCueIndex, state.activeSwingCues?.length || 0);
+}
+
+function setPodcastPace(pace, { persist = true } = {}) {
+  const num = Number(pace);
+  state.podcastPace = [0.85, 1, 1.15, 1.3].includes(num) ? num : 1.0;
+  if (persist) {
+    try { localStorage.setItem("rg-player-podcast-pace", String(state.podcastPace)); } catch {}
+  }
+  stepSwingCue(true);
+  updateVarianceUi(state.activeSwingCueIndex, state.activeSwingCues?.length || 0);
+}
+
+function setCatalogFilter(filter) {
+  const normalized = ["all", "music", "podcast"].includes(filter) ? filter : "all";
+  state.catalogFilter = normalized;
+  elements.filterButtons.forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.filter === normalized));
+  });
+  let shown = 0;
+  elements.trackList.querySelectorAll(".track-item").forEach((item) => {
+    const kind = item.dataset.kind || "music";
+    const visible = normalized === "all" || normalized === kind;
+    item.hidden = !visible;
+    if (visible) shown += 1;
+  });
+  elements.railTrackCount.textContent = String(shown).padStart(2, "0");
 }
 
 function releaseDisplayName(release) {
@@ -336,6 +527,7 @@ async function selectTrack(index, { autoplay = false, updateHistory = true } = {
     elements.audio.load();
     setStatus("Loading library audio");
   }
+  void prepareTrackVariance(track);
 
   if (window.innerWidth <= 900) setQueueOpen(false);
 
@@ -353,6 +545,8 @@ function buildTrackList() {
     const release = state.releases.get(track.releaseId);
     const item = document.createElement("li");
     item.className = "track-item";
+    const kind = isPodcastTrack(track) ? "podcast" : "music";
+    item.dataset.kind = kind;
 
     const button = document.createElement("button");
     button.className = "track-select";
@@ -363,11 +557,12 @@ function buildTrackList() {
     button.style.setProperty("--track-highlight", release.palette.highlight);
     button.setAttribute("aria-current", String(index === state.currentIndex));
     button.setAttribute("aria-label", `Play ${track.title}`);
+    const kindBadge = kind === "podcast" ? '<span class="track-kind">POD</span>' : "";
     button.innerHTML = `
       <span class="track-thumb"><img src="${artworkPath(release)}" alt="" loading="lazy" decoding="async"></span>
       <span class="track-number">${String(index + 1).padStart(2, "0")}</span>
       <span class="track-copy">
-        <strong>${track.title}</strong>
+        <strong>${track.title}${kindBadge}</strong>
         <small>${release.releaseDate.slice(0, 4)} · ${release.title}</small>
       </span>
       <span class="track-duration">${formatTime(track.durationMs / 1000, true)}</span>
@@ -512,6 +707,15 @@ function bindEvents() {
   elements.intensityButtons.forEach((button) => {
     button.addEventListener("click", () => setVisualIntensity(button.dataset.intensity));
   });
+  elements.filterButtons.forEach((button) => {
+    button.addEventListener("click", () => setCatalogFilter(button.dataset.filter));
+  });
+  if (elements.varianceSlider) {
+    elements.varianceSlider.addEventListener("input", (event) => setVarianceAmount(event.target.value));
+  }
+  elements.paceButtons.forEach((button) => {
+    button.addEventListener("click", () => setPodcastPace(button.dataset.pace));
+  });
   elements.visualModeButtons.forEach((button) => {
     button.addEventListener("click", () => setVisualMode(button.dataset.visualMode));
   });
@@ -555,9 +759,12 @@ function bindEvents() {
     document.body.dataset.playing = "true";
     setStatus("Audio reactive");
     elements.playButton.setAttribute("aria-label", "Pause");
+    stepSwingCue(true);
+    startSwingWatch();
   });
   elements.audio.addEventListener("pause", () => {
     document.body.dataset.playing = "false";
+    stopSwingWatch();
     if (!elements.audio.ended) setStatus("Paused");
     const track = state.catalog.tracks[state.currentIndex];
     elements.playButton.setAttribute("aria-label", `Play ${track.title}`);
@@ -664,6 +871,14 @@ async function initialize() {
       // Keep the Hex Field default when storage is unavailable.
     }
     setVisualMode(savedVisualMode, { persist: false });
+    try {
+      const savedVar = localStorage.getItem("rg-player-variance-amount");
+      if (savedVar !== null) state.varianceAmount = Math.max(0, Math.min(100, Math.round(Number(savedVar))));
+      const savedPace = Number(localStorage.getItem("rg-player-podcast-pace"));
+      if ([0.85, 1, 1.15, 1.3].includes(savedPace)) state.podcastPace = savedPace;
+    } catch {}
+    setCatalogFilter("all");
+    updateVarianceUi();
     setQueueOpen(false);
     await selectTrack(state.currentIndex, { autoplay: false, updateHistory: requestedIndex >= 0 });
 

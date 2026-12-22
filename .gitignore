@@ -4,3 +4,7 @@ node_modules/
 test-results/
 *.telemetry.json
 assets/resonance/
+backups/
+data/backups/
+visuals/backups/
+.github/workflows/backups/

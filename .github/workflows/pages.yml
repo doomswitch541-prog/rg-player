@@ -36,13 +36,14 @@ jobs:
       - name: Assemble public player artifact
         shell: bash
         run: |
-          mkdir -p public/visuals public/data public/assets/{icons,share,demo,resonance}
+          mkdir -p public/visuals public/data public/assets/{icons,share,demo,resonance,podcasts}
           cp site/{index.html,about.html,styles.css,app.js,visualizer.js,liquid-chrome.js,media-provider.js,.nojekyll} public/
           cp site/visuals/*.{html,css,js} public/visuals/
           cp site/data/library.json public/data/
           cp site/assets/icons/*.png public/assets/icons/
           cp site/assets/demo/demo-cover.svg public/assets/demo/
           cp site/assets/share/rg-player-card.png public/assets/share/
+          cp -R site/assets/podcasts/. public/assets/podcasts/
           cp -R archive/library/resonance/audio public/assets/resonance/audio
           cp -R archive/library/resonance/artwork public/assets/resonance/artwork
 
