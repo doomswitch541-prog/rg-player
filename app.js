@@ -82,7 +82,7 @@ const state = {
   visualMode: "hex-field",
   catalogFilter: "all",
   varianceAmount: 35,
-  podcastPace: 1.0,
+  podcastPace: 1.15,
   activeSwingCues: null,
   activeSwingCueIndex: -1,
   activeSwingRate: 1.0,
@@ -338,7 +338,7 @@ function setVarianceAmount(val, { persist = true } = {}) {
 
 function setPodcastPace(pace, { persist = true } = {}) {
   const num = Number(pace);
-  state.podcastPace = [0.85, 1, 1.15, 1.3].includes(num) ? num : 1.0;
+  state.podcastPace = [0.85, 1, 1.15, 1.3].includes(num) ? num : 1.15;
   if (persist) {
     try { localStorage.setItem("rg-player-podcast-pace", String(state.podcastPace)); } catch {}
   }
@@ -1013,6 +1013,12 @@ async function initialize() {
     try {
       const savedVar = localStorage.getItem("rg-player-variance-amount");
       if (savedVar !== null) state.varianceAmount = Math.max(0, Math.min(100, Math.round(Number(savedVar))));
+      // The player starts at 1.15x now. A pace saved before that became the default is cleared once, so every
+      // phone starts on 1.15x; a pace picked after this is remembered the same as before.
+      if (localStorage.getItem("rg-player-pace-default") !== "1.15") {
+        localStorage.setItem("rg-player-pace-default", "1.15");
+        localStorage.removeItem("rg-player-podcast-pace");
+      }
       const savedPace = Number(localStorage.getItem("rg-player-podcast-pace"));
       if ([0.85, 1, 1.15, 1.3].includes(savedPace)) state.podcastPace = savedPace;
     } catch {}

@@ -116,6 +116,71 @@ If `#seek`'s listeners in `app.js` ever change (which events they listen for, or
 The red lines did not move: no podcast or music content was opened, `createMediaElementSource()` is untouched,
 and `connect()`, `onPlay()`, `onPause()`, `readAudio()` and `setCues()` are byte-for-byte what is live.
 
+## Real levels for Night Transmission: a file for you to make (RG's pick, 12/22, about 10:30 PM)
+
+RG sent a picture of Night Transmission on his iPhone and asked, whole: "Would there be a way to make this not
+dummy data". Asked how the data should be made, his pick was: Gemini makes the files.
+
+What is made up today: for podcasts, and for everything on iPhone (native audio mode), there is no analyser,
+so the three displays in `visuals/night-transmission.js` fall back to `Math.sin(...)` (the waveform near line
+304, the frequency scan near line 341, the level near line 373). The Player's B / M / T meter does the same for
+podcasts in `visualizer.js` → `readAudio()`. Tapping the live audio is not an option: `createMediaElementSource()`
+stays off for podcasts and iOS.
+
+The way to real data without touching the audio path is a small numbers file per episode, made once from the
+episode audio, and played back by the clock.
+
+**The file**
+
+- One per episode, next to its cues file in `assets/podcasts/`: the cues file's name with `-cues.json` replaced
+  by `-levels.json`. No `library.json` change is needed; the page can build the name from `track.cues`.
+- Contents, one JSON object:
+
+```json
+{ "version": 1, "step": 0.1, "level": [0, 12, 87], "bass": [0, 9, 60], "mid": [0, 14, 92], "treble": [0, 3, 41] }
+```
+
+| Key | Meaning |
+| --- | --- |
+| `step` | Seconds each number covers. Use 0.1. |
+| `level` | Overall loudness (RMS) of each 0.1 s slice, from the start of the audio. |
+| `bass` | RMS of the same slice below 250 Hz. |
+| `mid` | RMS from 250 Hz to 2,500 Hz. |
+| `treble` | RMS above 2,500 Hz. |
+
+- Every array holds whole numbers 0 to 255 and all four are the same length: the audio's length divided by
+  `step`, rounded up.
+- Scaling, per array and per file: divide by that array's 99th-percentile value, multiply by 230, clamp to
+  0 to 255, round. Silence is 0.
+- Size: a 74-minute episode is about 44,500 numbers per array, roughly 600 KB of JSON before compression.
+- One way to make it: decode to mono 16 kHz float PCM with ffmpeg and take the RMS of every 1,600 samples;
+  run it three more times with `-af lowpass=f=250`, `-af "highpass=f=250,lowpass=f=2500"` and
+  `-af highpass=f=2500` for the bands. Any tool that gives the same numbers is fine.
+- Deploy: `pages.yml` already copies `assets/podcasts/` whole, so the files go live with no workflow change.
+
+**What Claude does once the files exist**
+
+Claude never opens the audio or a levels file. Given only that the files exist in this format, Claude wires
+`visuals/night-transmission.js` so the three displays read `level` / `bass` / `mid` / `treble` at
+`audio.currentTime / step` where they use `Math.sin` today, and falls back to today's behavior when a file is
+missing. The same file can drive the Player's B / M / T meter.
+
+## Later the same evening: starting pace, the Menu button, the menu panel
+
+- **The Player starts at 1.15×** (RG: "Have it start on 1.15"). In `app.js`: `state.podcastPace` starts at
+  1.15, the fallback in `setPodcastPace()` is 1.15, and the startup restore clears a pace saved before this
+  change once (marker key `rg-player-pace-default` = `1.15`), so every phone starts on 1.15×. A pace picked
+  after that is remembered exactly as before. In `index.html` the 1.15× button carries `aria-pressed="true"`.
+  `rollSwingRate()` and the rest of the cadence code are untouched. Checked: a fresh browser loads at 1.15×, a
+  browser that had 1.00× saved loads at 1.15× once, and a pick of 1.30× survives a reload.
+- **The Menu button** is gold and bold with three heavier bars and no box (`nav-drawer.css`, last section).
+- **The menu panel is an open index**: no row lines, no tinted block, big room names, small descriptions, and
+  the room you are in shown in gold with a gold dot. The word "Here" is still in the page for screen readers.
+  `nav-drawer.js` is untouched.
+- Stamps for `app.js` and `nav-drawer.css` are `20261222-5`.
+- The cadence variance bar was left as it is. RG, same evening: "We can see cadence variance a lot nicer so
+  that's probably fine".
+
 ## Files in the working folder that are yours
 
 `AGENTS.md`, `CLAUDE-DO-NOT-TOUCH-SONGS.md` and `CLAUDE.md` have changes that are not Claude's. Claude left

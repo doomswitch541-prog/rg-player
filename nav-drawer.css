@@ -669,3 +669,140 @@ body[data-nav-drawer="open"] .rg-drawer {
     padding-right: 2px;
   }
 }
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   MENU, BOLDER · PANEL, OPEN INDEX · 2026-12-22, late (Claude Fable · on RG's picks)
+   - The Menu button is the brightest thing in the top bar: the word in gold and bold, three heavier bars,
+     still no box. The gold is the RG mark's, so it is the same in all five rooms.
+   - The panel was too blocky. It is an open index now: no row lines and no tinted block, big room names with
+     air between them, a small description under each, and the room you are in shown in gold with a gold dot.
+   nav-drawer.js and its markup are untouched.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.rg-menu-btn,
+.rg-menu-btn:hover,
+.rg-menu-btn:focus-visible {
+  color: #f4d6a0;
+}
+.rg-menu-btn {
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.rg-menu-btn:hover,
+.rg-menu-btn:focus-visible {
+  color: #fff6de;
+}
+.rg-menu-bars {
+  width: 22px;
+  gap: 5px;
+}
+.rg-menu-bars i {
+  height: 2.6px;
+  border-radius: 0;
+}
+
+.rg-drawer-head {
+  padding-bottom: 4px;
+  border-bottom: 0;
+}
+.rg-drawer-section {
+  margin: 24px 0 4px;
+}
+.rg-drawer-section::after {
+  content: none;
+}
+.rg-drawer-list {
+  gap: 2px;
+  border-bottom: 0;
+}
+.rg-drawer-link,
+.rg-drawer-link:hover,
+.rg-drawer-link:focus-visible,
+.rg-drawer-link[aria-current="page"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.rg-drawer-link {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  min-height: 66px;
+  padding: 13px 4px 13px 0;
+}
+.rg-drawer-num,
+.rg-drawer-link[aria-current="page"] .rg-drawer-num {
+  padding-top: 7px;
+  font-size: 12px;
+  color: var(--d-muted);
+}
+.rg-drawer-link[aria-current="page"] .rg-drawer-num {
+  color: var(--d-gold);
+}
+.rg-drawer-copy strong {
+  font: 700 23px/1.05 var(--d-display);
+  letter-spacing: 0.05em;
+  color: var(--d-ink);
+  transition: color 180ms ease;
+}
+.rg-drawer-copy small {
+  margin-top: 6px;
+  font: 13px/1.4 "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  letter-spacing: 0;
+}
+.rg-drawer-link:hover .rg-drawer-copy strong,
+.rg-drawer-link:focus-visible .rg-drawer-copy strong,
+.rg-drawer-link[aria-current="page"] .rg-drawer-copy strong {
+  color: var(--d-gold);
+}
+.rg-drawer-arrow {
+  display: none;
+}
+/* "Here" becomes a gold dot. The word stays in the page for screen readers; it is pushed out of the 8 px dot. */
+.rg-drawer-tag {
+  align-self: start;
+  width: 8px;
+  height: 8px;
+  margin-top: 9px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: var(--d-gold);
+  box-shadow: 0 0 10px rgba(244, 214, 160, 0.55);
+  text-indent: 24px;
+  white-space: nowrap;
+}
+.rg-drawer-foot {
+  padding-top: 6px;
+  border-top: 1px solid var(--d-faint);
+}
+.rg-drawer-ext {
+  padding-left: 0;
+  border-bottom: 0;
+}
+.rg-drawer-note {
+  margin-left: 0;
+}
+/* short phones (an iPhone SE is 667 px tall): a little less air, so the whole index fits without scrolling */
+@media (max-height: 700px) {
+  .rg-drawer-section {
+    margin-top: 14px;
+  }
+  .rg-drawer-link {
+    min-height: 56px;
+    padding-block: 8px;
+  }
+  .rg-drawer-copy strong {
+    font-size: 21px;
+  }
+  .rg-drawer-copy small {
+    margin-top: 4px;
+  }
+  .rg-drawer-tag {
+    margin-top: 8px;
+  }
+  .rg-drawer-note {
+    margin-top: 8px;
+  }
+}
