@@ -274,7 +274,8 @@ export class LiquidChromeRenderer {
   resize(width, height, pixelRatio) {
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
-    this.pixelRatio = Math.min(2, Math.max(1, pixelRatio || 1));
+    // up to 3x now: visualizer.js paces the ratio it passes in (it starts at 2 and only climbs while frames stay clean)
+    this.pixelRatio = Math.min(3, Math.max(1, pixelRatio || 1));
     const pixelWidth = Math.max(1, Math.round(this.width * this.pixelRatio));
     const pixelHeight = Math.max(1, Math.round(this.height * this.pixelRatio));
     [this.webglCanvas, this.fallbackCanvas].forEach((canvas) => {

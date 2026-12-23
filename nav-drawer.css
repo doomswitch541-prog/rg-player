@@ -627,3 +627,45 @@ body[data-nav-drawer="open"] .rg-drawer {
     border: 1px solid var(--hairline, rgba(242, 243, 245, 0.18)) !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   MINIMAL PASS · 2026-12-22 (Claude Fable · design lane only)
+   Less boxy, to match the Player: Menu, Share and the drawer's close button lose their frames, and the
+   "Here" mark is a plain word in gold. Targets stay 44 px.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.rg-menu-btn,
+.rg-menu-btn:hover,
+.rg-menu-btn:focus-visible {
+  border-color: transparent;
+  background: transparent;
+}
+.rg-menu-btn:hover,
+.rg-menu-btn:focus-visible {
+  color: var(--highlight, #f4d6a0);
+}
+@media (max-width: 960px) {
+  .masthead-actions .share-button {
+    border-color: transparent !important;
+  }
+}
+.rg-drawer-close,
+.rg-drawer-close:hover,
+.rg-drawer-close:focus-visible {
+  border-color: transparent;
+  background: transparent;
+}
+.rg-drawer-close:hover,
+.rg-drawer-close:focus-visible {
+  color: var(--d-gold);
+}
+.rg-drawer-tag {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+@media (max-width: 960px) {
+  .rg-menu-btn {
+    padding-right: 2px;
+  }
+}

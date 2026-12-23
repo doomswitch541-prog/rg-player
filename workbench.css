@@ -430,3 +430,116 @@
     letter-spacing: 0;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   MINIMAL PASS · 2026-12-22 (Claude Fable · design lane only; workbench.js untouched)
+   Less boxy, to match the Player. Panels, song rows and sliders are divided by hairlines; the chosen intro
+   is marked with a tint and an edge like the playing episode; choices are plain words with the picked one
+   underlined. The two filled buttons stay filled: they are the two things this room is for.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.wb-shell .wb-panel {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  box-shadow: none;
+}
+.wb-shell .wb-lofi-panel {
+  border-top: 0;
+}
+.wb-shell .wb-pill {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.wb-shell .wb-track-list {
+  gap: 0;
+  border-bottom: 1px solid var(--faint);
+}
+.wb-shell .wb-lofi-row {
+  border: 0;
+  border-top: 1px solid var(--faint);
+  background: none;
+}
+.wb-shell .wb-lofi-row.is-intro {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--highlight) 11%, transparent), transparent 86%);
+  box-shadow: inset 2px 0 0 var(--highlight);
+}
+.wb-shell .wb-lofi-acts button,
+.wb-shell .wb-presets button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.wb-shell .wb-lofi-acts button:hover,
+.wb-shell .wb-presets button:hover {
+  color: var(--ink);
+  background: transparent;
+}
+.wb-shell .wb-lofi-acts button[aria-pressed="true"],
+.wb-shell .wb-presets button[aria-pressed="true"] {
+  color: var(--highlight);
+  background: linear-gradient(var(--highlight), var(--highlight)) center calc(50% + 14px) / calc(100% - 22px) 2px no-repeat;
+}
+.wb-shell .wb-presets {
+  border: 0;
+  background: none;
+}
+.wb-shell .wb-episode-box select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-left: 0;
+  padding-right: 30px;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f2f3f5' stroke-width='1.4'/%3E%3C/svg%3E") right 6px center / 12px 8px no-repeat;
+}
+.wb-shell .wb-episode-box select option {
+  color: #f2f3f5;
+  background: #0a0e1a;
+}
+.wb-shell .wb-canvas-wrap,
+.wb-shell .wb-code {
+  border: 0;
+}
+.wb-shell .wb-btn:not(.primary) {
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+}
+.wb-shell .wb-btn:not(.primary):hover:not(:disabled) {
+  border-bottom-color: var(--highlight);
+  color: var(--highlight);
+  background: transparent;
+}
+.wb-shell .wb-ctl {
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid var(--faint);
+  background: none;
+}
+@media (max-width: 900px) {
+  .wb-shell .wb-panel {
+    padding-inline: 2px;
+  }
+  /* the wider panel must not pull Stop up beside the main button: it keeps its own full row */
+  .wb-shell .wb-transport .wb-btn.primary {
+    flex: 1 0 100%;
+  }
+  .wb-shell .wb-lofi-row {
+    padding-inline: 10px 0;
+  }
+}
+
+/* two fixes found while checking hover and keyboard focus on this room (both were there before this pass):
+   - hovering a filled button turned its plate dark under its dark words, so the words vanished; it stays filled now
+   - the two pickers had no focus ring for the keyboard */
+.wb-shell .wb-btn.primary:hover:not(:disabled) {
+  border-color: var(--highlight);
+  background: var(--highlight);
+  color: var(--bg);
+}
+.wb-shell .wb-episode-box select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

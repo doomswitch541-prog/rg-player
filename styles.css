@@ -3171,3 +3171,206 @@ select:focus-visible {
 .track-select[data-track-id="resonance-hour-2026-12-21"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A23.98 27 0 0 1 30 3Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
 .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-21"]) .release-caption::after { content: "Moon that night \00B7  waxing gibbous \00B7  94% lit \00B7  winter solstice"; }
 @media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-21"]) .release-caption::after { content: "waxing gibbous moon \00B7  94% lit"; } }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   MINIMAL PASS · 2026-12-22 (Claude Fable · design lane only)
+   Asked for: keep the visualizer, the button row and the cover-driven palette; more minimal, less boxy;
+   the track's name and time on the full-screen visual; a sharper picture on phones; sentences as a straight
+   line. The line and the full-screen strip are drawn in visualizer.js (drawTrackLine).
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── the track line is drawn on the 2D canvas, so that canvas stays visible over Liquid Chrome too ── */
+.visual-stage[data-visual-mode="liquid-chrome"] #visualizer-canvas {
+  z-index: 2;
+  opacity: 1;
+}
+/* full screen: the level meter and the hint move up, clear of the track strip along the bottom */
+.visual-stage:fullscreen .stage-meter,
+.visual-stage:fullscreen .gesture-note {
+  bottom: 124px;
+}
+@media (min-width: 700px) {
+  .visual-stage:fullscreen .stage-meter,
+  .visual-stage:fullscreen .gesture-note {
+    bottom: 150px;
+  }
+}
+
+/* ── stage buttons: words and icons on the visual, no frames or plates ── */
+.visual-stage .stage-action,
+.visual-stage .visual-mode-control summary {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: 0 1px 2px rgba(3, 5, 10, 0.92), 0 0 14px rgba(3, 5, 10, 0.8);
+  transition: color 180ms ease;
+}
+.visual-stage .stage-action svg,
+.visual-stage .stage-action .bars,
+.visual-stage .visual-mode-control summary svg {
+  filter: drop-shadow(0 1px 3px rgba(3, 5, 10, 0.9));
+}
+.visual-stage .stage-action:hover,
+.visual-stage .stage-action:focus-visible,
+.visual-stage .visual-mode-control summary:hover,
+.visual-stage .visual-mode-control summary:focus-visible {
+  color: var(--highlight);
+}
+
+/* ── the button row: same five buttons, same order, no boxes. Play is the one ring. ── */
+.transport button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.transport button:hover,
+.transport button:focus-visible {
+  color: var(--highlight);
+}
+.transport .play-button {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 78%, transparent) !important;
+  border-radius: 50% !important;
+}
+.transport .play-button:hover,
+.transport .play-button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+}
+body[data-playing="true"] .transport .play-button {
+  border-color: var(--highlight) !important;
+}
+.transport .play-button .play-icon {
+  translate: 1px 0;
+}
+.mute-button {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* ── the palette read from the cover: one unbroken band ── */
+.palette-swatches {
+  gap: 0 !important;
+  box-shadow: 0 1px 0 var(--faint);
+}
+.palette-swatches .palette-swatch {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* ── intensity and pace: plain words, the chosen one underlined in the cover's highlight ── */
+.intensity-options,
+.pace-options {
+  border: 0 !important;
+  background: transparent !important;
+}
+.intensity-options button,
+.pace-options button {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  transition: color 180ms ease, box-shadow 180ms ease;
+}
+.intensity-options button:hover,
+.pace-options button:hover {
+  color: var(--ink) !important;
+}
+.intensity-options button[aria-pressed="true"],
+.pace-options button[aria-pressed="true"] {
+  color: var(--highlight) !important;
+  background: linear-gradient(var(--highlight), var(--highlight)) center calc(50% + 14px) / calc(100% - 22px) 2px no-repeat !important;
+  box-shadow: none !important;
+}
+
+/* ── the episode list on phones and tablets: hairline rows like the desktop rail, the playing one tinted ── */
+@media (max-width: 900px) {
+  .catalog-rail .track-list {
+    gap: 0 !important;
+  }
+  .catalog-rail .track-list .track-select {
+    border: 0 !important;
+    border-top: 1px solid var(--faint) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .catalog-rail .track-list .track-item:last-child .track-select {
+    border-bottom: 1px solid var(--faint) !important;
+  }
+  .catalog-rail .track-list .track-select[aria-current="true"] {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--track-primary) 34%, transparent), transparent 88%) !important;
+    box-shadow: inset 2px 0 0 var(--track-highlight) !important;
+  }
+}
+.ep-latest-pill {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.workbench-callout {
+  border: 0;
+  border-top: 1px solid var(--faint);
+  border-bottom: 1px solid var(--faint);
+  background: none;
+  padding: 14px 4px 14px 0;
+}
+.workbench-callout:hover,
+.workbench-callout:focus-visible {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 88%);
+}
+
+/* ── with the frames gone, each edge button's mark sits on the page margin; its 44 px target stays ── */
+@media (max-width: 900px) {
+  .visual-stage .queue-button {
+    padding-left: 2px !important;
+  }
+  .visual-stage .fullscreen-button {
+    justify-items: end !important;
+    padding-right: 2px !important;
+  }
+  /* the whole 44 px target slides left, so the icon sits on the margin and its label stays close */
+  .utility-row .mute-button {
+    margin-left: -13px !important;
+  }
+}
+
+/* ── Liquid Chrome: the caption sits on the visual without its plate (the plate had grown a line taller with the
+   moon line and was touching the level meter on phones); in full screen it moves up, clear of the track strip ── */
+.visual-stage[data-visual-mode="liquid-chrome"] .release-caption {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 1px 2px rgba(3, 5, 10, 0.92), 0 0 14px rgba(3, 5, 10, 0.8);
+  /* its lines stay together at the bottom of the anchor; without the plate they must not spread to fill it */
+  align-content: end;
+}
+.visual-stage:fullscreen[data-visual-mode="liquid-chrome"] .visual-anchor {
+  bottom: 132px;
+}
+@media (min-width: 700px) {
+  .visual-stage:fullscreen[data-visual-mode="liquid-chrome"] .visual-anchor {
+    bottom: 164px;
+  }
+}
+
+/* ── full screen on a phone: the cover goes back to the middle of the visual and takes its full-screen size. The
+   phone stage rules from the frontend pass are for the short stage; they were also pinning the cover to the top
+   of the full-screen view. The 32 px is half the caption, so the cover itself is what sits on the center. ── */
+@media (max-width: 599px) {
+  .visual-stage:fullscreen:not([data-visual-mode="liquid-chrome"]) .visual-anchor {
+    top: calc(50% + 32px) !important;
+    width: min(44vmin, 470px) !important;
+  }
+}
+
+/* ── Episodes is hidden in full screen on every screen size, as the desktop rule already meant. On phones a later
+   rule kept it showing, and pressing it only scrolled the page hidden behind the full-screen visual. ── */
+.visual-stage:fullscreen .queue-button {
+  display: none !important;
+}

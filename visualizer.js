@@ -127,6 +127,15 @@ function colorAt(colors, position) {
   return mixHex(safeColors[index], safeColors[(index + 1) % safeColors.length], eased);
 }
 
+// 75 -> "1:15", 4450 -> "1:14:10" (the full-screen track strip)
+function formatClock(seconds) {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const rest = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}
+
 function pointOnOrbit(centerX, centerY, radiusX, radiusY, angle) {
   return {
     x: centerX + Math.cos(angle) * radiusX,
@@ -583,7 +592,12 @@ export class ArtworkVisualizer {
 
   resize() {
     const bounds = this.stage.getBoundingClientRect();
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    // Sharpness. The stage used to stop at 2x; phones are 2.6x to 3x. `sharpCap` starts at 2 and is raised by
+    // paceSharpness() while frames stay clean. A pixel budget keeps a full-screen stage light, and the result is
+    // never lower than the old 2x rule.
+    const device = window.devicePixelRatio || 1;
+    const budget = Math.sqrt(4200000 / Math.max(1, bounds.width * bounds.height));
+    const ratio = Math.max(Math.min(device, 2), Math.min(device, this.sharpCap || 2, budget));
     const width = Math.max(1, Math.round(bounds.width * ratio));
     const height = Math.max(1, Math.round(bounds.height * ratio));
     if (this.canvas.width !== width || this.canvas.height !== height) {
@@ -593,6 +607,7 @@ export class ArtworkVisualizer {
       this.canvas.style.height = `${bounds.height}px`;
     }
     this.pixelRatio = ratio;
+    this.stage.dataset.sharpness = ratio.toFixed(2);
     this.width = bounds.width;
     this.height = bounds.height;
     this.liquidRenderer.resize(bounds.width, bounds.height, ratio);
@@ -920,6 +935,7 @@ export class ArtworkVisualizer {
         melody: this.melodyPresence,
         palettePhase: this.palettePhase
       });
+      this.drawTrackLine(ctx, time);
       return;
     }
 
@@ -940,6 +956,7 @@ export class ArtworkVisualizer {
     this.drawSpectrumBody(ctx, centerX, centerY, coverRadius, midBody);
     this.drawProgressArc(ctx, centerX, centerY, coverRadius);
     this.drawCornerSignals(ctx, trebleLight, time);
+    this.drawTrackLine(ctx, time);
   }
 
   drawColorField(ctx, centerX, centerY, coverRadius) {
@@ -1256,8 +1273,239 @@ export class ArtworkVisualizer {
     ctx.restore();
   }
 
+  // ── The track line ─────────────────────────────────────────────────────────────────────────────────────
+  // A straight line along the bottom of the stage that shows the whole track: how far in it is and, for an
+  // episode, where its sentences fall (taller where they come quicker). It uses only what the player already
+  // holds: the sentence start times handed to setCues() (plain numbers of seconds) and the audio clock, both
+  // read-only. No words and no audio data. In full screen it becomes a strip with the track's name and time,
+  // which full screen did not show before. Its color follows the cover's palette like the progress arc.
+  buildTrackLine(columns, duration) {
+    const cues = this.cues;
+    const key = cues
+      ? `${cues.length}|${cues[0]}|${cues[cues.length - 1]}|${columns}|${Math.round(duration)}`
+      : `none|${columns}`;
+    if (this.trackLineKey === key) return this.trackLineLevels;
+    let levels = null;
+    if (cues && duration > 0 && columns > 0) {
+      const counts = new Float32Array(columns);
+      for (const cue of cues) {
+        const column = Math.floor((cue / duration) * columns);
+        if (column >= 0 && column < columns) counts[column] += 1;
+      }
+      // soften neighbours, so a short episode on a wide screen still reads as one line
+      levels = new Float32Array(columns);
+      let peak = 0;
+      for (let index = 0; index < columns; index += 1) {
+        levels[index] = counts[index] * 0.5 + (counts[index - 1] || 0) * 0.25 + (counts[index + 1] || 0) * 0.25;
+        if (levels[index] > peak) peak = levels[index];
+      }
+      for (let index = 0; index < columns && peak > 0; index += 1) levels[index] = Math.pow(levels[index] / peak, 0.8);
+    }
+    this.trackLineKey = key;
+    this.trackLineLevels = levels;
+    return levels;
+  }
+
+  drawTrackLine(ctx, time) {
+    const audio = this.audio;
+    const cues = this.cues;
+    const lastCue = cues ? cues[cues.length - 1] : 0;
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? Math.max(audio.duration, lastCue) : lastCue;
+    const now = audio.currentTime || 0;
+    const progress = duration > 0 ? Math.min(1, Math.max(0, now / duration)) : 0;
+    const full = (document.fullscreenElement || document.webkitFullscreenElement) === this.stage;
+    const wide = this.width >= 700;
+    const pad = full ? (wide ? 40 : 22) : 0;
+    const left = pad;
+    const right = this.width - pad;
+    const span = right - left;
+    if (span < 40) return;
+
+    const maxBar = full ? (wide ? 30 : 22) : Math.max(6, Math.min(12, this.height * 0.026));
+    const base = full ? this.height - (wide ? 38 : 30) : this.height;
+    const step = wide ? 4 : 3;
+    const barWidth = step - 1;
+    const columns = Math.floor(span / step);
+    const levels = this.buildTrackLine(columns, duration);
+    const lit = colorAt(this.getSignalColors(), this.palettePhase + 0.7);
+    const rest = this.palette.highlight;
+    const head = left + span * progress;
+
+    // a new sentence lifts the line at the playhead for a moment
+    if (cues && this.isPlaying) {
+      let low = 0;
+      let high = cues.length - 1;
+      let current = -1;
+      while (low <= high) {
+        const middle = (low + high) >> 1;
+        if (cues[middle] <= now) { current = middle; low = middle + 1; } else high = middle - 1;
+      }
+      if (current !== this.trackLineCue) {
+        this.trackLineCue = current;
+        this.trackLinePulse = time;
+      }
+    }
+    const pulseAge = this.trackLinePulse === undefined ? Infinity : time - this.trackLinePulse;
+    const pulse = this.reducedMotion || pulseAge > 700 ? 0 : Math.exp(-pulseAge / 180);
+
+    ctx.save();
+    ctx.shadowBlur = 0;
+
+    if (full) {
+      // a soft shade under the strip, so the name and time read over any visual
+      const shadeTop = base - maxBar - (wide ? 110 : 92);
+      const shade = ctx.createLinearGradient(0, shadeTop, 0, this.height);
+      shade.addColorStop(0, rgba(this.palette.background, 0));
+      shade.addColorStop(0.55, rgba(this.palette.background, 0.62));
+      shade.addColorStop(1, rgba(this.palette.background, 0.86));
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, shadeTop, this.width, this.height - shadeTop);
+    }
+
+    if (levels) {
+      // two passes, one color each: what is still to come, then what has played
+      for (let pass = 0; pass < 2; pass += 1) {
+        ctx.fillStyle = pass ? rgba(lit, 0.92) : rgba(rest, full ? 0.3 : 0.24);
+        for (let index = 0; index < columns; index += 1) {
+          const x = left + index * step;
+          const played = x + barWidth / 2 <= head;
+          if (played !== Boolean(pass)) continue;
+          let height = 1 + levels[index] * (maxBar - 1);
+          const away = Math.abs(x - head);
+          if (pulse > 0 && away < 15) height += pulse * maxBar * 0.5 * (1 - away / 15);
+          ctx.fillRect(x, base - height, barWidth, height);
+        }
+      }
+    } else {
+      // a song, or an episode with no sentence times: a plain progress hairline
+      ctx.fillStyle = rgba(rest, full ? 0.3 : 0.22);
+      ctx.fillRect(left, base - 1.5, span, 1.5);
+      ctx.fillStyle = rgba(lit, 0.92);
+      ctx.fillRect(left, base - 1.5, span * progress, 1.5);
+    }
+
+    if (duration > 0) {
+      if (pulse > 0) {
+        const beam = ctx.createLinearGradient(0, base - maxBar - 26, 0, base);
+        beam.addColorStop(0, rgba(lit, 0));
+        beam.addColorStop(1, rgba(lit, 0.34 * pulse));
+        ctx.fillStyle = beam;
+        ctx.fillRect(head - 5, base - maxBar - 26, 10, maxBar + 26);
+      }
+      ctx.fillStyle = rgba(mixHex(lit, "#ffffff", 0.55), 0.96);
+      ctx.fillRect(head - 0.75, base - maxBar - 3, 1.5, maxBar + 3);
+    }
+
+    if (full) {
+      if (!this.trackLineFonts) {
+        const titleElement = document.getElementById("track-title");
+        const titleStyle = titleElement ? getComputedStyle(titleElement) : null;
+        this.trackLineFonts = {
+          title: titleStyle?.fontFamily || "sans-serif",
+          weight: titleStyle?.fontWeight || "700",
+          upper: titleStyle?.textTransform === "uppercase",
+          utility: getComputedStyle(this.stage).getPropertyValue("--utility").trim() || "monospace"
+        };
+      }
+      const fonts = this.trackLineFonts;
+      const written = document.getElementById("track-title")?.textContent?.trim() || "";
+      const title = fonts.upper ? written.toUpperCase() : written;
+      const line = document.getElementById("now-release")?.textContent?.trim() || "";
+      const textBase = base - maxBar - (wide ? 16 : 12);
+      ctx.textBaseline = "alphabetic";
+
+      const clock = duration > 0 ? `${formatClock(now)} / ${formatClock(duration)}` : formatClock(now);
+      ctx.font = `13px ${fonts.utility}`;
+      ctx.textAlign = "right";
+      ctx.fillStyle = rgba(rest, 0.84);
+      ctx.fillText(clock, right, textBase);
+      const room = span - ctx.measureText(clock).width - 18;
+
+      let size = wide ? 30 : 22;
+      let shown = title;
+      ctx.textAlign = "left";
+      ctx.font = `${fonts.weight} ${size}px ${fonts.title}`;
+      while (size > 15 && ctx.measureText(shown).width > room) {
+        size -= 1;
+        ctx.font = `${fonts.weight} ${size}px ${fonts.title}`;
+      }
+      while (shown.length > 4 && ctx.measureText(shown).width > room) shown = `${shown.slice(0, -2).trimEnd()}…`;
+      ctx.fillStyle = rgba(mixHex(rest, "#ffffff", 0.6), 0.97);
+      ctx.fillText(shown, left, textBase);
+
+      if (line) {
+        ctx.font = `12px ${fonts.utility}`;
+        ctx.fillStyle = rgba(lit, 0.92);
+        ctx.fillText(line, left, textBase - size - 5, span);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Sharpness pacing (see resize()). Start at the old 2x, climb half a step at a time toward the screen's own
+  // density while frames stay clean, and step back if they start running long. One rough patch gets a second
+  // try ten seconds later; a second one holds the lower level. Each look, and full screen, is paced on its own,
+  // because each costs a different amount to draw. A held level is remembered on this device for two weeks
+  // (localStorage, never sent anywhere), so a phone that cannot keep up is not asked again on every visit.
+  paceSharpness(time) {
+    const device = window.devicePixelRatio || 1;
+    const elapsed = time - (this.sharpLastTime ?? time);
+    this.sharpLastTime = time;
+    if (device <= 2) return;
+    const full = (document.fullscreenElement || document.webkitFullscreenElement) === this.stage;
+    const scene = `${this.mode}|${full ? "full" : "stage"}`;
+    if (scene !== this.sharpScene) {
+      this.sharpScene = scene;
+      this.sharpHold = false;
+      this.sharpStrikes = 0;
+      this.sharpWait = 0;
+      this.sharpFrames = 0;
+      this.sharpSlow = 0;
+      let start = 2;
+      try {
+        const kept = JSON.parse(localStorage.getItem(`rg-player-sharpness:${scene}`) || "null");
+        if (kept && kept.cap >= 2 && kept.cap <= device && Date.now() - kept.at < 14 * 86400000) {
+          start = kept.cap;
+          this.sharpHold = true;
+        }
+      } catch {}
+      if ((this.sharpCap || 2) !== start) {
+        this.sharpCap = start;
+        this.resize();
+      }
+      return;
+    }
+    if (this.sharpHold || !(elapsed > 0 && elapsed < 250)) return;
+    if (this.sharpWait > 0) {
+      this.sharpWait -= 1;
+      return;
+    }
+    this.sharpFrames = (this.sharpFrames || 0) + 1;
+    if (elapsed > 24) this.sharpSlow = (this.sharpSlow || 0) + 1;
+    if (this.sharpFrames < 90) return;
+    const slowShare = (this.sharpSlow || 0) / this.sharpFrames;
+    this.sharpFrames = 0;
+    this.sharpSlow = 0;
+    const cap = this.sharpCap || 2;
+    if (slowShare > 0.2 && cap > 2) {
+      this.sharpCap = Math.max(2, cap - 0.5);
+      this.sharpStrikes = (this.sharpStrikes || 0) + 1;
+      if (this.sharpStrikes >= 2) {
+        this.sharpHold = true;
+        try {
+          localStorage.setItem(`rg-player-sharpness:${scene}`, JSON.stringify({ cap: this.sharpCap, at: Date.now() }));
+        } catch {}
+      } else this.sharpWait = 600;
+      this.resize();
+    } else if (slowShare < 0.05 && cap < device) {
+      this.sharpCap = Math.min(device, cap + 0.5);
+      this.resize();
+    }
+  }
+
   tick(time) {
     this.frame += 1;
+    this.paceSharpness(time);
     this.readAudio(time);
     this.draw(time);
     requestAnimationFrame(this.tick);
