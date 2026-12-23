@@ -98,7 +98,7 @@ select:focus-visible {
 .nav-mark small,
 .visuals-nav nav a {
   font-family: var(--utility);
-  font-size: 0.67rem;
+  font-size: 13px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }

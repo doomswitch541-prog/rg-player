@@ -47,8 +47,8 @@
 .wb-kicker {
   margin: 0 0 5px;
   color: var(--accent);
-  font: 600 9.5px/1 var(--utility);
-  letter-spacing: 0.14em;
+  font: 600 12px/1 var(--utility);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -76,15 +76,15 @@
 
 .wb-note code {
   color: var(--highlight);
-  font: 11.5px var(--utility);
+  font: 12px var(--utility);
 }
 
 .wb-pill {
   padding: 5px 9px;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--hairline));
   color: var(--highlight);
-  font: 600 9.5px/1 var(--utility);
-  letter-spacing: 0.1em;
+  font: 600 12px/1 var(--utility);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -135,7 +135,7 @@
 
 .wb-lofi-copy small {
   color: var(--muted);
-  font: 10px/1.2 var(--utility);
+  font: 13px/1.2 var(--utility);
   letter-spacing: 0.04em;
 }
 
@@ -150,7 +150,7 @@
   border: 1px solid var(--hairline);
   background: transparent;
   color: var(--muted);
-  font: 600 9.5px/1 var(--utility);
+  font: 600 12px/1 var(--utility);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -174,8 +174,8 @@
 
 .wb-episode-box label {
   color: var(--muted);
-  font: 600 9.5px/1 var(--utility);
-  letter-spacing: 0.1em;
+  font: 600 12px/1 var(--utility);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -207,7 +207,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  font: 600 9px/1 var(--utility);
+  font: 600 12px/1 var(--utility);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   cursor: pointer;
@@ -242,7 +242,7 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  font: 10px/1.2 var(--utility);
+  font: 13px/1.2 var(--utility);
   color: var(--muted);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -275,7 +275,7 @@
   border: 1px solid var(--hairline);
   background: rgba(255, 255, 255, 0.03);
   color: var(--ink);
-  font: 600 11px/1 var(--utility);
+  font: 600 13px/1 var(--utility);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -322,14 +322,14 @@
   justify-content: space-between;
   align-items: baseline;
   color: var(--muted);
-  font: 600 9.5px/1 var(--utility);
+  font: 600 12px/1 var(--utility);
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .wb-ctl output {
   color: var(--highlight);
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -347,7 +347,7 @@
   border: 1px solid var(--hairline);
   background: #03050a;
   color: #cfe3ff;
-  font: 11px/1.55 var(--utility);
+  font: 12px/1.55 var(--utility);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -378,5 +378,55 @@
   }
   #wb-env-canvas {
     height: 140px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   FRONTEND PASS · 2026-12-22 (Claude Fable · design lane only: no ids, wiring or audio touched)
+   - Type floor: nothing under 12 px (lifted in place above).
+   - A long song title wraps to a second line; it is never cut off.
+   - Touch: Intro / Outro / play, the presets and the two pickers are 44 px or more on phones, tablets and any
+     touch screen. The pickers use 16 px type there, so iOS Safari does not zoom the page when one opens.
+   - Footer room links get a 44 px tap height on touch screens.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.wb-lofi-copy strong {
+  overflow: visible;
+  text-overflow: clip;
+  text-wrap: balance;
+  white-space: normal;
+}
+@media (max-width: 960px), (pointer: coarse) {
+  .wb-lofi-acts button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .wb-presets button {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  /* 16 px keeps iOS from zooming; the body face keeps a whole episode name on one line at that size */
+  .wb-episode-box select {
+    min-height: 46px;
+    font: 16px/1.2 var(--body);
+  }
+  .wb-page .site-footer a,
+  .site-footer p > a {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 600px) {
+  /* three presets share the row evenly, so none is a sliver */
+  .wb-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wb-presets button {
+    padding: 0 4px;
+    letter-spacing: 0;
   }
 }

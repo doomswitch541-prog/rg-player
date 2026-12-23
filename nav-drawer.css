@@ -11,7 +11,7 @@
   border: 1px solid color-mix(in srgb, var(--accent, #8ab4f8) 34%, rgba(255, 255, 255, 0.16));
   background: color-mix(in srgb, var(--surface, #0e172e) 76%, rgba(10, 14, 24, 0.88));
   color: var(--ink, #f2f3f5);
-  font: 600 11px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
@@ -74,7 +74,7 @@
 
   .masthead .identity-copy small {
     display: block !important;
-    font-size: 9px;
+    font-size: 12px;
     opacity: 0.72;
     white-space: nowrap;
     overflow: hidden;
@@ -208,7 +208,7 @@ body[data-nav-drawer="open"] .rg-drawer {
 .rg-drawer-brand small {
   display: block;
   margin-top: 2px;
-  font: 10px/1.2 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 13px/1.2 var(--utility, "Cascadia Mono", Consolas, monospace);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(200, 220, 248, 0.65);
@@ -235,7 +235,7 @@ body[data-nav-drawer="open"] .rg-drawer {
 
 .rg-drawer-section {
   margin: 18px 0 8px;
-  font: 600 10px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: rgba(200, 220, 248, 0.56);
@@ -282,7 +282,7 @@ body[data-nav-drawer="open"] .rg-drawer {
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
   color: #8ab4f8;
-  font: 600 11px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
 }
 
 .rg-drawer-link[aria-current="page"] .rg-drawer-num {
@@ -305,7 +305,7 @@ body[data-nav-drawer="open"] .rg-drawer {
 .rg-drawer-copy small {
   display: block;
   margin-top: 3px;
-  font: 11px/1.25 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 13px/1.25 var(--utility, "Cascadia Mono", Consolas, monospace);
   color: rgba(200, 220, 248, 0.68);
   white-space: nowrap;
   overflow: hidden;
@@ -313,8 +313,8 @@ body[data-nav-drawer="open"] .rg-drawer {
 }
 
 .rg-drawer-tag {
-  font: 600 9.5px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.1em;
+  font: 600 12px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: #f4d6a0;
   padding: 4px 7px;
@@ -346,7 +346,7 @@ body[data-nav-drawer="open"] .rg-drawer {
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.025);
   color: rgba(242, 243, 245, 0.88);
-  font: 11px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
@@ -360,7 +360,59 @@ body[data-nav-drawer="open"] .rg-drawer {
 
 .rg-drawer-note {
   margin: 4px 2px 0;
-  font: 10px/1.4 var(--utility, "Cascadia Mono", Consolas, monospace);
+  font: 13px/1.4 var(--utility, "Cascadia Mono", Consolas, monospace);
   color: rgba(200, 220, 248, 0.46);
   letter-spacing: 0.04em;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   FRONTEND PASS · 2026-12-22 (Claude Fable · design lane only)
+   - Menu and share are 44 px on phones and tablets.
+   - On phones the room's subtitle gets its own full line under the bar, in the body face, so it is never
+     cut off (it used to end in "…" after about 20 letters).
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.rg-menu-btn {
+  min-height: 44px;
+}
+@media (max-width: 960px) {
+  .masthead-actions .share-button {
+    min-width: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+  .masthead .identity {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .masthead {
+    position: relative;
+    min-height: 0 !important;
+    padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 26px max(14px, env(safe-area-inset-left)) !important;
+  }
+  .masthead .identity-copy small {
+    position: absolute;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: 8px;
+    left: max(14px, env(safe-area-inset-left));
+    overflow: hidden;
+    opacity: 0.8;
+    font: 400 13px/1.25 var(--body, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+    text-transform: none;
+    white-space: nowrap;
+  }
+}
+
+/* the drawer and its backdrop appear without sliding for anyone who asked their device for less motion
+   (the visuals rooms load this file without the main stylesheet's own rule) */
+@media (prefers-reduced-motion: reduce) {
+  .rg-menu-btn,
+  .rg-drawer,
+  .rg-drawer-backdrop,
+  .rg-drawer-link {
+    transition-duration: 1ms !important;
+  }
 }

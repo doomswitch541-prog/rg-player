@@ -288,7 +288,7 @@
   border: 1px solid color-mix(in srgb, var(--track-accent) 72%, white 12%);
   border-radius: 50%;
   color: var(--track-highlight);
-  font-size: .6875rem;
+  font-size: 13px;
   font-style: normal;
   box-shadow: inset 0 0 12px color-mix(in srgb, var(--track-accent) 22%, transparent);
 }
@@ -784,7 +784,7 @@ html[data-ready="true"] .physical-media { animation-delay: 140ms; }
   .transmission-nav nav { gap: 11px; }
   .transmission-nav nav a { font-size: .875rem; }
   .transmission-shell { width: min(100% - 24px, 760px); padding-top: 14px; }
-  .transmission-strap { gap: 10px; font-size: .6875rem; letter-spacing: 0; }
+  .transmission-strap { gap: 10px; font-size: 13px; letter-spacing: 0; }
   .transmission-console { margin-top: 16px; padding: 14px; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
   .console-head { grid-template-columns: minmax(0, 1fr) 76px; gap: 12px; padding-bottom: 18px; }
   .track-code { margin-bottom: 8px; font-size: .75rem; letter-spacing: .06em; }
@@ -821,4 +821,55 @@ html[data-ready="true"] .physical-media { animation-delay: 140ms; }
   .console-art { transform: none; }
   html[data-ready="true"] .transmission-console,
   html[data-ready="true"] .physical-media { animation: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   FRONTEND PASS · 2026-12-22 (Claude Fable · design lane only: no ids, wiring or audio touched)
+   - The source note reads as a note: same display face and color, sized so a full sentence fits in a few
+     balanced lines (it was set as a headline, and a sentence-long note filled the panel in block capitals).
+   - Phones and upright tablets: the play dock (transport, track picker, seek) sits right under the title,
+     before the instruments, so play is on the first screen. It used to sit under five panels.
+   - Touch: the seek and volume sliders get a 44 px grab area.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.archive-notes > p {
+  font-size: clamp(1.2rem, 1.85vw, 1.8rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+@media (max-width: 900px) {
+  .transmission-console {
+    display: flex;
+    flex-direction: column;
+  }
+  .console-head {
+    order: 1;
+  }
+  .transmission-player {
+    order: 2;
+    border-bottom: 1px solid rgba(214,242,244,.28);
+    padding-bottom: 14px;
+  }
+  .instrument-grid {
+    order: 3;
+  }
+  .transmission-seek input,
+  .transmission-volume input {
+    height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .archive-notes {
+    min-height: 0;
+  }
+  .archive-notes > p {
+    margin-top: 22px;
+    font-size: 1.25rem;
+  }
+}
+@media (pointer: coarse) {
+  .transmission-seek input,
+  .transmission-volume input {
+    height: 44px;
+  }
 }
