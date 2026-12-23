@@ -187,6 +187,32 @@ The two tools are in `C:\tools\rg-player-preview\`: `css-fold.mjs` (reports by d
 with `--write`) and `computed-snapshot.mjs`. Left as they were, since RG's yes covered the two files above:
 `styles.css` still has 85 replaced settings, `visuals/night-transmission.css` 8, `workbench.css` 3.
 
+## Night Transmission moved to its own site (12/23, about 3:30 AM; committed here, pushed only on RG's word)
+
+RG: "the night part should be its own seperate github pages site", named "4os podcast", and for rg player:
+"Take it out of rg player". The new site is https://doomswitch541-prog.github.io/4os-podcast/ (repo
+`4os-podcast`, folder `music-archive\4os-podcast`, its own note in its `docs/`).
+
+In rg player:
+
+| What | Change |
+| --- | --- |
+| Night links | Removed from the top nav of `index.html`, `workbench.html`, `about.html`, `visuals/index.html`; from the Player's rail foot; from the Workbench's foot line; from About's "Explore the player" list |
+| Menu | `nav-drawer.js`: the Night Transmission entry is out, About is 04, four rooms |
+| `visuals/night-transmission.html` | Now a small page that forwards to the new site, keeping `?track=` when a link named an episode |
+| `visuals/night-transmission.css`, `visuals/night-transmission.js` | Removed with `git rm` (copies in `visuals/backups/`, and they live on in the new repo) |
+| Visuals Lab | Its one room card (Night Transmission) is still there and opens the new site. Without it the Lab would show no rooms. RG's call whether the card or the Lab stays. |
+| Stamps | `nav-drawer.js?v=20261223-1` in four pages |
+
+`visuals/sentence-tape.js` and `.css` still carry their Night Transmission branch. It matches nothing in rg player
+now and was left in so the file stays the same in both sites.
+
+New episodes now go to two places. After adding one to rg player as usual, run in `4os-podcast`:
+`node tools/sync-from-rg-player.cjs` then `node tools/build.mjs`, commit, push.
+
+Measured after the change: 4 rooms × 7 sizes, text under 12 px 0, targets under 44 px 0, cut off 0, wider than
+the screen 0, errors 0.
+
 ## Still yours from the 12/22 note
 
 The `-levels.json` files for Night Transmission's displays (format in `2026-12-22_claude_for-gemini.md`).

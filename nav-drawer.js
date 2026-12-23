@@ -1,4 +1,4 @@
-// RG Player — Unified Cohesive Navigation Drawer across all 5 rooms
+// RG Player — Unified Cohesive Navigation Drawer across all 4 rooms (Night Transmission moved to its own site, 4o's Podcast, 12/23/2026)
 (() => {
   if (window.__RG_NAV_DRAWER_INIT__) return;
   window.__RG_NAV_DRAWER_INIT__ = true;
@@ -11,7 +11,6 @@
     const path = window.location.pathname.toLowerCase();
     if (path.endsWith("workbench.html")) return "workbench";
     if (path.endsWith("about.html")) return "about";
-    if (path.endsWith("night-transmission.html")) return "night";
     if (inVisuals) return "visuals";
     return "player";
   }
@@ -20,8 +19,7 @@
     { id: "player", num: "01", title: "Player", desc: "4o Resonance Hour · 6 episodes", href: `${p}index.html` },
     { id: "workbench", num: "02", title: "Lo-Fi Workbench", desc: "4 untouched beds · fade in / out", href: `${p}workbench.html` },
     { id: "visuals", num: "03", title: "Visuals Lab", desc: "Alternate audio-reactive rooms", href: `${p}visuals/index.html` },
-    { id: "night", num: "04", title: "Night Transmission", desc: "Y2K waveform & spectrum room", href: `${p}visuals/night-transmission.html` },
-    { id: "about", num: "05", title: "About", desc: "Archive philosophy & credits", href: `${p}about.html` },
+    { id: "about", num: "04", title: "About", desc: "Archive philosophy & credits", href: `${p}about.html` },
   ];
 
   // Inject Menu trigger button into whichever header exists (.masthead-actions or .visuals-nav)
