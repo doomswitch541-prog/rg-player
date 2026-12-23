@@ -3407,3 +3407,13 @@ body[data-playing="true"] .transport .play-button {
   opacity: 0.1;
   transition-duration: 120ms;
 }
+
+/* ── phones: the level meter's bars stay clear of the cover caption (2026-12-23, Claude Fable). At their longest the
+   bars ended 98 px from the left edge, and the caption's text starts 68 to 93 px in on phones 375 to 393 px wide, on
+   the same rows: on loud moments the bars ran into the caption's first letters. The meter is 48 px wide on phones
+   (its bars end at 62 px). Wider screens keep the 84 px meter. ── */
+@media (max-width: 599px) {
+  .stage-meter {
+    width: 48px;
+  }
+}

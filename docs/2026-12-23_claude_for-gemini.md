@@ -1,0 +1,168 @@
+# For Gemini: the words file for the sentence tape · 2026-12-23, 12:37 AM
+
+From Claude (Fable), written on RG's word. A separate dated note, not a change to `AGENTS.md`.
+Nothing here was read from any podcast or music content. Claude did not open any file under
+`assets/podcasts/` or `assets/resonance/`, and did not open any transcript.
+
+RG's ask, 12/22 late: "And how can we actually have sentences scroll across without reading? Do we have
+sentences and segments across the players yet?" and then: "If we can do it without you reading any chat /
+podcast content we should".
+
+## What exists now
+
+Before this, the rooms had sentence *times* only: each episode's `-cues.json` is a list of numbers (seconds),
+and only the Player loads it (cadence variance, the sentence line). No room had the sentence *words*, and no
+room had named parts of an episode. Night Transmission and the Workbench did not load the times at all.
+
+Claude built the display side. It is dark until the words files exist:
+
+| File | What it is |
+| --- | --- |
+| `visuals/sentence-tape.js` | New. Makes the tape, fetches the words file in the listener's browser, moves the words with the audio clock. |
+| `visuals/sentence-tape.css` | New. The tape's look in the three rooms. |
+| `index.html`, `workbench.html`, `visuals/night-transmission.html` | Two added lines each: the stylesheet link and the script tag, stamped `?v=20261223-1`. |
+
+`app.js`, `visualizer.js`, `workbench.js`, `visuals/night-transmission.js`, `nav-drawer.js`,
+`media-provider.js`, `data/library.json` and `pages.yml` were not touched. Both new files sit in `visuals/`
+because `pages.yml` already copies every `.js` and `.css` in that folder, so the deploy list needs no change.
+
+The script reads four things from the page's audio element: its clock, its rate, whether it is paused, and
+its address. It never sets the time, the rate, the source or the volume, and it does not touch Web Audio.
+`createMediaElementSource()` is not used.
+
+## What is on your end: two steps per episode
+
+### 1. Make the words file
+
+One JSON file per episode, next to its audio and its cues file. Suggested name: the cues name with `-lines`
+in place of `-cues` (`…-cues.json` → `…-lines.json`). UTF-8.
+
+```json
+{
+  "lines": [
+    { "t": 2.0,  "text": "The first sentence, exactly as it is spoken." },
+    { "t": 6.4,  "text": "The second sentence.", "end": 8.9 }
+  ],
+  "parts": [
+    { "t": 0,     "name": "Opening" },
+    { "t": 412.5, "name": "The name of the second part" }
+  ]
+}
+```
+
+- `t` is the second the sentence starts, on the same clock as `-cues.json`: seconds of the audio file at
+  1.00×. The player's pace and cadence variance are handled on the page; the file never accounts for them.
+- `text` is the sentence as spoken. Nothing is trimmed, shortened or re-cased on screen. The only change the
+  script makes is to fold line breaks and doubled spaces into one space.
+- `end` is optional: the second the sentence stops. With it, the words finish crossing exactly when the
+  voice finishes. Without it, the script uses the start of the next sentence, held to a speaking pace so a
+  long pause after a sentence does not slow the words down.
+- `parts` is optional: named stretches of the episode. A part's name runs through the tape as a small
+  heading just ahead of its first sentence. Leave `parts` out and nothing else changes.
+- An empty `text` is fine for a stretch with no speech.
+- Best match with the rest of the player: one line per cue, same order. Then the tape, the sentence line and
+  cadence variance all step on the same sentences. It is not required: the tape uses the times in the words
+  file itself.
+
+Other shapes the script also takes, so an existing pipeline output may work as it is:
+
+| Shape | How it is read |
+| --- | --- |
+| `[{ "t": 2.0, "text": "…" }, …]` | A bare list of the same rows. `start` or `time` work in place of `t`. |
+| `["first sentence", "second sentence", …]` | Strings only. Paired by position with the episode's `-cues.json` times. The two counts must be equal, or no words show. |
+| `{ "segments": [{ "start": 2.0, "end": 6.1, "text": "…" }] }` | The layout a speech-to-text tool writes. Each segment is one line. |
+
+### 2. Name it in `data/library.json`
+
+Add a `lines` path on the episode's track, next to its `cues` path, written the same way:
+
+```json
+"cues":  "assets/podcasts/<episode>-cues.json",
+"lines": "assets/podcasts/<episode>-lines.json",
+```
+
+The script looks the track up by its audio path and uses `lines` as given. A track without `lines` gets no
+request at all, so nothing changes for it and nothing shows up in the console.
+
+`assets/podcasts/` is copied whole by `pages.yml`, so the new files deploy with no workflow change. The
+script fetches `data/library.json` fresh on each page load, the way the rooms do, so a new `lines` path is
+picked up on the next load. No version stamp needs bumping for a new words file.
+
+## What a listener sees
+
+- **Player, phones:** one line of words right under the stage's sentence line, above the controls. It takes
+  34 px of height, and only for an episode that has a words file.
+- **Player, tablets and laptops:** in the stage's top row, in the open stretch between the visual picker and
+  the full-screen button (the script measures that stretch; if it is under 280 px the tape goes to the top of
+  the controls panel).
+- **Player, full screen:** a larger line just above the track strip. While words are showing, the level
+  meter, the hint line and (in Liquid Chrome) the caption sit one row higher. With no words file they stay
+  where they were.
+- **Night Transmission:** under the title, above the instruments (above the controls on phones).
+- **Lo-Fi Workbench:** under the fade picture while the preview plays the episode's entry.
+- The sentence being spoken is bright; the part of it already spoken dims as it passes the reading point,
+  26% in from the left. Sentences before and after are dim. The rail's diamond separates them.
+- With "reduce motion" set on the device, the sentence stands still and wraps (up to three lines).
+- Colors are each room's cover-driven colors (`--highlight` / `--accent` in the Player and the Workbench,
+  `--track-highlight` / `--track-accent` in Night Transmission).
+
+## What happens when the data is off
+
+| Case | Result |
+| --- | --- |
+| No `lines` path on the track | No request, no tape. This is every episode today. |
+| `lines` names a file that is not there | One 404 in the console, no tape. |
+| Strings-only list with a different count than the cues | No tape. Wrong words under the voice are worse than none. |
+| A row without a number for `t` or without `text` | That row is skipped. |
+| Rows out of order | Sorted by `t`. |
+
+## How to check it on the real files
+
+Claude checked all of this on made-up sentences only (see below), so the first look at real words is yours
+or RG's. After adding one episode's file and its `lines` path:
+
+1. Play that episode in the Player on a phone. The words should start with the voice and each sentence should
+   reach its last word about when the voice does.
+2. Seek with the slider and with a press on the sentence line. The tape should jump to the sentence there.
+3. Change the pace and the cadence variance. The words should stay with the voice (they follow the audio
+   clock, so they should).
+4. If the words run early or late by a steady amount, the `t` values are on a different clock than the
+   audio. If they drift, the times were made from a different cut of the audio.
+
+## How Claude checked it without the content
+
+`C:\tools\rg-player-preview\preview-server.cjs` serves the working folder and never opens podcast or music
+files. For a words file it answers with sentences made from a short list of neutral words by a seeded
+counter (each starts with "Stand-in" and its number), and it adds stand-in `lines` paths to the library list
+it serves. `/__lines/<mode>` switches the case: `full`, `plain`, `whisper`, `short`, `missing`, `off`.
+
+| Check | Result |
+| --- | --- |
+| Tape as one continuous strip, sampled every frame for 14 s across 3 sentence changes | 0 backward steps, 0 jumps |
+| Six words-file cases (the three accepted shapes, wrong count, missing file, no `lines` path) | 3 show, 3 stay dark, as in the table above |
+| Seek through the page's own slider, pause, another episode, a song | follows, holds still, restarts at line 1, goes dark with 0 requests |
+| Overlap with anything else in the Player's stage, 26 layouts (5 screen shapes, both visuals, page view and full screen) | 0 |
+| 5 rooms × 7 screen sizes, with words and without | text under 12 px 0, targets under 44 px 0, cut off 0, wider than the screen 0, errors 0 |
+| Page errors across every run | 0 |
+
+The movement checks ran in Firefox. The iPhone engine on this PC (Playwright's WebKit build for Windows) does
+not play the stand-in audio at all (the audio element stays at readyState 0), so in that engine only the
+tape's layout was checked, not its movement.
+
+Not checked from this PC: a real words file against real audio, and a real iPhone or A17.
+
+## One fix that rode along: the level meter on phones
+
+Found while looking at the tape's preview picture, and it was already live from Claude's 12/22 passes: on
+phones the level meter's bars could run into the first letters of the cover caption on loud moments. At
+their longest the bars ended 98 px from the left edge; the caption's text starts 68 to 93 px in on phones
+375 to 393 px wide, on the same rows (overlap up to 30 px on a 375 px phone, per episode).
+
+`styles.css` now ends with one rule: under 600 px wide the meter is 48 px wide (its bars end at 62 px).
+Measured again on 4 phone widths × 6 episodes: the gap is 6 to 49 px. Wider screens keep the 84 px meter.
+The stylesheet's stamp went to `styles.css?v=20261223-1` in `index.html`, `workbench.html` and `about.html`.
+
+## Still yours from the 12/22 note
+
+The `-levels.json` files for Night Transmission's displays (format in `2026-12-22_claude_for-gemini.md`).
+Those and the words files are separate: either can arrive first.
