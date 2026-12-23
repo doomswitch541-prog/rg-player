@@ -2984,10 +2984,15 @@ body[data-queue-open="true"] .queue-button .bars > span {
 @media (max-width: 599px) {
   .visual-stage {
     --cover: min(46vw, 176px, 23svh);
-    min-height: max(270px, calc(var(--cover) + 98px)) !important;
+    --cap: 14px;
+    min-height: max(270px, calc(var(--cover) + 84px + var(--cap))) !important;
+  }
+  /* an episode with an emblem has a second caption line (its moon): the stage grows by that line */
+  .visual-stage:has(#stage-cover[data-track^="resonance-hour-"]) {
+    --cap: 34px;
   }
   .visual-stage:not([data-visual-mode="liquid-chrome"]) .visual-anchor {
-    top: calc(62px + (var(--cover) + 24px) / 2) !important;
+    top: calc(62px + (var(--cover) + 10px + var(--cap)) / 2) !important;
     width: var(--cover) !important;
     gap: 10px !important;
   }
@@ -3101,3 +3106,68 @@ select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   EPISODE EMBLEMS · 2026-12-22 (Claude Fable · design lane only, made by docs/episode-emblems.cjs)
+   Every 4o Resonance Hour keeps the shared cover and adds its own seal, drawn from that night's real sky:
+   the Moon as it stood at 9:00 PM Central on the episode's date (lit fraction and side), inside a ring that runs
+   as far round as the episode runs on a 90-minute dial. Dec 21 carries a star at 6 o'clock: the winter solstice.
+   The seal sits on the cover's left edge, the same moon sits on the episode's row, and a line under the cover
+   says what it is. Keyed by the track ids already in the page; an episode without a rule simply shows no seal.
+   Nothing here reads the catalog or any audio. To add an episode, add one line to the generator and re-run it.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.cover-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  bottom: 22%;
+  left: -9%;
+  width: 27%;
+  aspect-ratio: 1;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+.track-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 20%;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+.release-caption::after {
+  grid-column: 1 / -1;
+  justify-self: center;
+  color: color-mix(in srgb, #f4d6a0 76%, var(--muted));
+  white-space: nowrap;
+}
+/* 2026-11-25 · waning gibbous, 96.7% lit · 46:37 = 52% of the dial */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-11-25"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 1 1 45.38 90.74' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A25.22 27 0 0 1 50 23Z' fill='url(%23l)' transform='translate(100 0) scale(-1 1)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-11-25"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A25.22 27 0 0 1 30 3Z' fill='url(%23l)' transform='translate(60 0) scale(-1 1)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-11-25"]) .release-caption::after { content: "Moon that night \00B7  waning gibbous \00B7  97% lit"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-11-25"]) .release-caption::after { content: "waning gibbous moon \00B7  97% lit"; } }
+/* 2026-11-27 · waning gibbous, 83.0% lit · 19:03 = 21% of the dial */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-11-27"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 0 1 89.82 40.22' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A17.81 27 0 0 1 50 23Z' fill='url(%23l)' transform='translate(100 0) scale(-1 1)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-11-27"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A17.81 27 0 0 1 30 3Z' fill='url(%23l)' transform='translate(60 0) scale(-1 1)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-11-27"]) .release-caption::after { content: "Moon that night \00B7  waning gibbous \00B7  83% lit"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-11-27"]) .release-caption::after { content: "waning gibbous moon \00B7  83% lit"; } }
+/* 2026-12-09 · new moon, 1.1% lit · 21:13 = 24% of the dial */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-12-09"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 0 1 90.84 46.33' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A26.42 27 0 0 0 50 23Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-12-09"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A26.42 27 0 0 0 30 3Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-09"]) .release-caption::after { content: "Moon that night \00B7  new moon \00B7  1% lit"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-09"]) .release-caption::after { content: "new moon \00B7  1% lit"; } }
+/* 2026-12-12 · waxing crescent, 14.2% lit · 42:16 = 47% of the dial */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-12-12"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 0 1 57.78 90.26' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A19.31 27 0 0 0 50 23Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-12-12"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A19.31 27 0 0 0 30 3Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-12"]) .release-caption::after { content: "Moon that night \00B7  waxing crescent \00B7  14% lit"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-12"]) .release-caption::after { content: "waxing crescent moon \00B7  14% lit"; } }
+/* 2026-12-17 · waxing gibbous, 59.1% lit · 44:46 = 50% of the dial */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-12-17"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 0 1 50.67 90.99' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A4.93 27 0 0 1 50 23Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-12-17"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A4.93 27 0 0 1 30 3Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-17"]) .release-caption::after { content: "Moon that night \00B7  waxing gibbous \00B7  59% lit"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-17"]) .release-caption::after { content: "waxing gibbous moon \00B7  59% lit"; } }
+/* 2026-12-21 · waxing gibbous, 94.4% lit · 1:14:10 = 82% of the dial · winter solstice */
+.cover-frame:has(#stage-cover[data-track="resonance-hour-2026-12-21"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='50' cy='50' r='48.5' fill='%23070a13' fill-opacity='0.94' stroke='%23f4d6a0' stroke-opacity='0.5'/%3E %3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23dfe6f5' stroke-opacity='0.16' stroke-width='2'/%3E %3Cpath d='M50 9A41 41 0 1 1 13.36 31.6' fill='none' stroke='%23f4d6a0' stroke-width='2.6'/%3E %3Cpath d='M50 4.5v6' stroke='%23f4d6a0' stroke-width='1.6'/%3E %3Cpath d='M50 86.4l1.7 3.6 3.6 1.7-3.6 1.7L50 97l-1.7-3.6-3.6-1.7 3.6-1.7z' fill='%23f4d6a0'/%3E %3Ccircle cx='50' cy='50' r='27' fill='%230f1930' stroke='%238ab4f8' stroke-opacity='0.55' stroke-width='0.9'/%3E %3Cpath d='M50 23A27 27 0 0 1 50 77A23.98 27 0 0 1 50 23Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.track-select[data-track-id="resonance-hour-2026-12-21"] .track-thumb::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cdefs%3E%3ClinearGradient id='l' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff6de'/%3E%3Cstop offset='1' stop-color='%23f4d6a0'/%3E%3C/linearGradient%3E%3C/defs%3E %3Ccircle cx='30' cy='30' r='27' fill='%230b1226' stroke='%238ab4f8' stroke-opacity='0.7' stroke-width='1.6'/%3E %3Cpath d='M30 3A27 27 0 0 1 30 57A23.98 27 0 0 1 30 3Z' fill='url(%23l)'/%3E%3C/svg%3E"); }
+.visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-21"]) .release-caption::after { content: "Moon that night \00B7  waxing gibbous \00B7  94% lit \00B7  winter solstice"; }
+@media (max-width: 599px) { .visual-anchor:has(#stage-cover[data-track="resonance-hour-2026-12-21"]) .release-caption::after { content: "waxing gibbous moon \00B7  94% lit"; } }

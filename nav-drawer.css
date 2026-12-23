@@ -416,3 +416,214 @@ body[data-nav-drawer="open"] .rg-drawer {
     transition-duration: 1ms !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   DRAWER IN THE RAIL'S LANGUAGE · 2026-12-22 (Claude Fable · design lane only; nav-drawer.js and its markup untouched)
+   The drawer now reads as one piece with the Player's episode rail, in all five rooms:
+   - square corners and hairlines; rooms are rows divided by hairlines, the way episodes are
+   - the diamond RG mark from the masthead; the same condensed titles and mono labels as the rail
+   - the room you are in is marked the way the current episode is: a tinted row with a gold edge
+   - room descriptions wrap onto a second line; none are cut off
+   - the foot links are underlined mono links with arrows, like the rail's own foot
+   - the Menu and Share buttons are square hairline buttons, like the stage buttons beside them
+   Fonts and colors are written out here, so the drawer looks the same in every room whatever that room's
+   own palette is.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.rg-drawer {
+  --d-display: "Arial Narrow", "Helvetica Neue Condensed", "Roboto Condensed", sans-serif;
+  --d-utility: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  --d-ink: #f2f3f5;
+  --d-muted: rgba(242, 243, 245, 0.62);
+  --d-faint: rgba(242, 243, 245, 0.12);
+  --d-hair: rgba(242, 243, 245, 0.18);
+  --d-accent: #8ab4f8;
+  --d-gold: #f4d6a0;
+  width: min(344px, 90vw);
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) 18px;
+  border-left: 1px solid var(--d-hair);
+  background: linear-gradient(180deg, #0b1020 0%, #070a13 46%, #06080f 100%);
+  color: var(--d-ink);
+}
+.rg-drawer-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--d-hair);
+}
+.rg-drawer-brand {
+  gap: 12px;
+}
+/* the masthead's diamond: a square hairline turned 45°, the letters upright inside it */
+.rg-drawer-badge {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--d-gold);
+  font: 700 13px/1 var(--d-utility);
+  letter-spacing: -0.08em;
+}
+.rg-drawer-badge::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 65%, var(--d-hair));
+  transform: rotate(45deg);
+}
+.rg-drawer-brand strong {
+  font: 700 17px/1 var(--d-display);
+  letter-spacing: 0.16em;
+  color: var(--d-ink);
+}
+.rg-drawer-brand small {
+  margin-top: 5px;
+  font: 12px/1.2 var(--d-utility);
+  letter-spacing: 0.08em;
+  color: var(--d-muted);
+}
+.rg-drawer-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--d-hair);
+  border-radius: 0;
+  background: transparent;
+}
+.rg-drawer-close:hover,
+.rg-drawer-close:focus-visible {
+  border-color: var(--d-accent);
+  background: color-mix(in srgb, var(--d-accent) 10%, transparent);
+}
+/* the section label, like the rail's heading: mono label, then a hairline running to the edge */
+.rg-drawer-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 10px;
+  font: 12px/1.35 var(--d-utility);
+  letter-spacing: 0.08em;
+  color: var(--d-muted);
+}
+.rg-drawer-section::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--d-faint);
+}
+.rg-drawer-list {
+  gap: 0;
+  border-bottom: 1px solid var(--d-faint);
+}
+.rg-drawer-link {
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 62px;
+  padding: 11px 10px 11px 12px;
+  border: 0;
+  border-top: 1px solid var(--d-faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--d-muted);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.rg-drawer-link:hover,
+.rg-drawer-link:focus-visible {
+  border-color: var(--d-faint);
+  background: color-mix(in srgb, var(--d-accent) 8%, transparent);
+  color: var(--d-ink);
+}
+.rg-drawer-link[aria-current="page"] {
+  border-color: var(--d-faint);
+  background: linear-gradient(90deg, rgba(31, 53, 99, 0.42), transparent 88%);
+  box-shadow: inset 2px 0 0 var(--d-gold);
+  color: var(--d-ink);
+}
+.rg-drawer-num {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: var(--d-accent);
+  font: 13px/1 var(--d-utility);
+  letter-spacing: 0.03em;
+  justify-self: start;
+}
+.rg-drawer-link[aria-current="page"] .rg-drawer-num {
+  background: none;
+  color: var(--d-gold);
+}
+.rg-drawer-copy strong {
+  font: 600 16px/1.15 var(--d-display);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: inherit;
+}
+.rg-drawer-copy small {
+  margin-top: 5px;
+  overflow: visible;
+  font: 12px/1.4 var(--d-utility);
+  letter-spacing: 0.02em;
+  color: var(--d-muted);
+  text-overflow: clip;
+  white-space: normal;
+}
+.rg-drawer-tag {
+  padding: 2px 6px;
+  font: 700 12px/1.1 var(--d-utility);
+  letter-spacing: 0.08em;
+  color: var(--d-gold);
+  border-color: rgba(244, 214, 160, 0.55);
+  background: rgba(244, 214, 160, 0.14);
+}
+.rg-drawer-arrow {
+  color: var(--d-muted);
+}
+.rg-drawer-foot {
+  gap: 0;
+  padding-top: 0;
+  border-top: 1px solid var(--d-hair);
+}
+.rg-drawer-ext {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--d-faint);
+  border-radius: 0;
+  background: transparent;
+  color: var(--d-ink);
+  font: 13px/1.4 var(--d-utility);
+  letter-spacing: 0.06em;
+}
+.rg-drawer-ext span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.rg-drawer-ext:hover,
+.rg-drawer-ext:focus-visible {
+  border-color: var(--d-faint);
+  background: color-mix(in srgb, var(--d-accent) 8%, transparent);
+}
+.rg-drawer-note {
+  margin: 14px 12px 0;
+  font: 12px/1.5 var(--d-utility);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+}
+/* the buttons that open it: square hairline buttons, like the stage buttons */
+.rg-menu-btn {
+  border-radius: 0;
+  border: 1px solid var(--hairline, rgba(242, 243, 245, 0.18));
+  background: color-mix(in srgb, var(--bg, #090a0c) 72%, transparent);
+}
+.rg-menu-btn:hover,
+.rg-menu-btn:focus-visible {
+  border-color: var(--accent, #8ab4f8);
+  background: color-mix(in srgb, var(--accent, #8ab4f8) 10%, var(--bg, #090a0c));
+}
+@media (max-width: 960px) {
+  .masthead-actions .share-button {
+    border-radius: 0 !important;
+    border: 1px solid var(--hairline, rgba(242, 243, 245, 0.18)) !important;
+  }
+}
