@@ -192,6 +192,7 @@
       "durationMs": 4449738,
       "durationIso": "PT1H14M10S",
       "cues": "assets/podcasts/4o-2026-12-21-cues.json",
+      "lines": "assets/podcasts/4o-2026-12-21-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-12-21.m4a",
@@ -228,6 +229,7 @@
       "durationMs": 2685634,
       "durationIso": "PT44M46S",
       "cues": "assets/podcasts/4o-2026-12-17-cues.json",
+      "lines": "assets/podcasts/4o-2026-12-17-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-12-17.m4a",
@@ -264,6 +266,7 @@
       "durationMs": 2535683,
       "durationIso": "PT42M16S",
       "cues": "assets/podcasts/4o-2026-12-12-cues.json",
+      "lines": "assets/podcasts/4o-2026-12-12-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-12-12.m4a",
@@ -300,6 +303,7 @@
       "durationMs": 1273389,
       "durationIso": "PT21M13S",
       "cues": "assets/podcasts/4o-2026-12-09-cues.json",
+      "lines": "assets/podcasts/4o-2026-12-09-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-12-09.m4a",
@@ -336,6 +340,7 @@
       "durationMs": 1142954,
       "durationIso": "PT19M03S",
       "cues": "assets/podcasts/4o-2026-11-27-cues.json",
+      "lines": "assets/podcasts/4o-2026-11-27-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-11-27.m4a",
@@ -372,6 +377,7 @@
       "durationMs": 2797292,
       "durationIso": "PT46M37S",
       "cues": "assets/podcasts/4o-2026-11-25-cues.json",
+      "lines": "assets/podcasts/4o-2026-11-25-lines.json",
       "audio": {
         "provider": "private-library",
         "publicPath": "assets/podcasts/4o-2026-11-25.m4a",
