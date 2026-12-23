@@ -1,28 +1,21 @@
 /* RG Player — Unified Cohesive Navigation Drawer (all 5 rooms) */
+/* Folded 2026-12-23 (Claude Fable, on RG's yes). This file had four layers stacked on the original, each replacing
+   parts of the one before it. Every setting that a later rule with the same selector always replaced is out (152
+   settings, 12 rules left empty), and the four layer banners are short part labels now. What is left is all live,
+   and the drawer looks exactly as it did: 39,002 element styles in 200 states compared the same before and after
+   (5 rooms, 5 screen sizes, menu closed and open, every menu link hovered and focused). nav-drawer.js builds the
+   markup and was not touched. The copy from before the fold: backups/nav-drawer.css.2026-12-23-fable-cleanup.bak */
 
 .rg-menu-btn {
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
   padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent, #8ab4f8) 34%, rgba(255, 255, 255, 0.16));
-  background: color-mix(in srgb, var(--surface, #0e172e) 76%, rgba(10, 14, 24, 0.88));
-  color: var(--ink, #f2f3f5);
   font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
   flex-shrink: 0;
   transition: border-color 160ms ease, background 160ms ease, transform 140ms ease;
-}
-
-.rg-menu-btn:hover,
-.rg-menu-btn:focus-visible {
-  border-color: var(--accent, #8ab4f8);
-  background: color-mix(in srgb, var(--accent, #8ab4f8) 18%, rgba(12, 18, 32, 0.94));
 }
 
 .rg-menu-btn:active {
@@ -31,14 +24,10 @@
 
 .rg-menu-bars {
   display: grid;
-  gap: 3.5px;
-  width: 15px;
 }
 
 .rg-menu-bars i {
   display: block;
-  height: 1.6px;
-  border-radius: 2px;
   background: currentColor;
 }
 
@@ -92,12 +81,7 @@
   }
 
   .masthead-actions .share-button {
-    min-width: 40px !important;
-    width: 40px !important;
-    min-height: 40px !important;
-    height: 40px !important;
     padding: 0 !important;
-    border-radius: 999px !important;
     justify-content: center !important;
   }
 
@@ -150,17 +134,12 @@ body[data-nav-drawer="open"] .rg-drawer-backdrop {
   right: 0;
   bottom: 0;
   z-index: 990;
-  width: min(336px, 88vw);
   display: flex;
   flex-direction: column;
-  background: linear-gradient(168deg, rgba(13, 19, 34, 0.97) 0%, rgba(7, 10, 18, 0.98) 100%);
-  border-left: 1px solid rgba(138, 180, 248, 0.22);
   box-shadow: -20px 0 64px rgba(0, 0, 0, 0.65);
-  color: #f2f3f5;
   font-family: var(--body, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
   transform: translateX(104%);
   transition: transform 260ms cubic-bezier(0.2, 0.82, 0.2, 1);
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -174,76 +153,43 @@ body[data-nav-drawer="open"] .rg-drawer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .rg-drawer-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
 .rg-drawer-badge {
   display: inline-grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid rgba(138, 180, 248, 0.38);
-  background: linear-gradient(145deg, rgba(31, 53, 99, 0.85), rgba(14, 23, 46, 0.95));
-  color: #f4d6a0;
-  font: 700 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.06em;
 }
 
 .rg-drawer-brand strong {
   display: block;
-  font-size: 14px;
-  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f4f6fb;
 }
 
 .rg-drawer-brand small {
   display: block;
-  margin-top: 2px;
-  font: 13px/1.2 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(200, 220, 248, 0.65);
 }
 
 .rg-drawer-close {
   display: inline-grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
   color: #f2f3f5;
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
-.rg-drawer-close:hover {
-  border-color: rgba(138, 180, 248, 0.5);
-  background: rgba(138, 180, 248, 0.12);
-}
-
 .rg-drawer-section {
-  margin: 18px 0 8px;
-  font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(200, 220, 248, 0.56);
 }
 
 .rg-drawer-list {
   display: grid;
-  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -251,43 +197,12 @@ body[data-nav-drawer="open"] .rg-drawer {
 
 .rg-drawer-link {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.03);
-  color: #f2f3f5;
   text-decoration: none;
-  transition: border-color 150ms ease, background 150ms ease, transform 140ms ease;
-}
-
-.rg-drawer-link:hover {
-  border-color: rgba(138, 180, 248, 0.42);
-  background: rgba(138, 180, 248, 0.1);
-}
-
-.rg-drawer-link[aria-current="page"] {
-  border-color: rgba(244, 214, 160, 0.56);
-  background: linear-gradient(135deg, rgba(138, 180, 248, 0.16), rgba(244, 214, 160, 0.1));
 }
 
 .rg-drawer-num {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #8ab4f8;
-  font: 600 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-}
-
-.rg-drawer-link[aria-current="page"] .rg-drawer-num {
-  background: rgba(244, 214, 160, 0.2);
-  color: #f4d6a0;
 }
 
 .rg-drawer-copy {
@@ -296,81 +211,39 @@ body[data-nav-drawer="open"] .rg-drawer {
 
 .rg-drawer-copy strong {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: #f6f8fc;
-  line-height: 1.2;
 }
 
 .rg-drawer-copy small {
   display: block;
-  margin-top: 3px;
-  font: 13px/1.25 var(--utility, "Cascadia Mono", Consolas, monospace);
-  color: rgba(200, 220, 248, 0.68);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rg-drawer-tag {
-  font: 600 12px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #f4d6a0;
-  padding: 4px 7px;
-  border-radius: 999px;
-  border: 1px solid rgba(244, 214, 160, 0.42);
-  background: rgba(244, 214, 160, 0.1);
 }
 
 .rg-drawer-arrow {
-  color: rgba(200, 220, 248, 0.55);
   font-size: 16px;
 }
 
 .rg-drawer-foot {
   margin-top: auto;
-  padding-top: 16px;
   display: grid;
-  gap: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .rg-drawer-ext {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(242, 243, 245, 0.88);
-  font: 13px/1 var(--utility, "Cascadia Mono", Consolas, monospace);
-  letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
 }
 
 .rg-drawer-ext:hover {
-  border-color: rgba(138, 180, 248, 0.45);
   color: #fff;
 }
 
-.rg-drawer-note {
-  margin: 4px 2px 0;
-  font: 13px/1.4 var(--utility, "Cascadia Mono", Consolas, monospace);
-  color: rgba(200, 220, 248, 0.46);
-  letter-spacing: 0.04em;
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════════════
-   FRONTEND PASS · 2026-12-22 (Claude Fable · design lane only)
-   - Menu and share are 44 px on phones and tablets.
-   - On phones the room's subtitle gets its own full line under the bar, in the body face, so it is never
-     cut off (it used to end in "…" after about 20 letters).
-   ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── sizes: Menu and Share are 44 px; on phones the room's subtitle gets its own full line under the bar ── */
 .rg-menu-btn {
   min-height: 44px;
 }
@@ -417,18 +290,8 @@ body[data-nav-drawer="open"] .rg-drawer {
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════════════
-   DRAWER IN THE RAIL'S LANGUAGE · 2026-12-22 (Claude Fable · design lane only; nav-drawer.js and its markup untouched)
-   The drawer now reads as one piece with the Player's episode rail, in all five rooms:
-   - square corners and hairlines; rooms are rows divided by hairlines, the way episodes are
-   - the diamond RG mark from the masthead; the same condensed titles and mono labels as the rail
-   - the room you are in is marked the way the current episode is: a tinted row with a gold edge
-   - room descriptions wrap onto a second line; none are cut off
-   - the foot links are underlined mono links with arrows, like the rail's own foot
-   - the Menu and Share buttons are square hairline buttons, like the stage buttons beside them
-   Fonts and colors are written out here, so the drawer looks the same in every room whatever that room's
-   own palette is.
-   ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── the drawer's own fonts and colors, written out so it looks the same in all five rooms; square corners; the
+   masthead's diamond RG mark; section labels like the rail's heading; underlined mono foot links ── */
 .rg-drawer {
   --d-display: "Arial Narrow", "Helvetica Neue Condensed", "Roboto Condensed", sans-serif;
   --d-utility: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
@@ -443,10 +306,6 @@ body[data-nav-drawer="open"] .rg-drawer {
   border-left: 1px solid var(--d-hair);
   background: linear-gradient(180deg, #0b1020 0%, #070a13 46%, #06080f 100%);
   color: var(--d-ink);
-}
-.rg-drawer-head {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--d-hair);
 }
 .rg-drawer-brand {
   gap: 12px;
@@ -486,55 +345,31 @@ body[data-nav-drawer="open"] .rg-drawer {
   height: 44px;
   border: 1px solid var(--d-hair);
   border-radius: 0;
-  background: transparent;
-}
-.rg-drawer-close:hover,
-.rg-drawer-close:focus-visible {
-  border-color: var(--d-accent);
-  background: color-mix(in srgb, var(--d-accent) 10%, transparent);
 }
 /* the section label, like the rail's heading: mono label, then a hairline running to the edge */
 .rg-drawer-section {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 20px 0 10px;
   font: 12px/1.35 var(--d-utility);
   letter-spacing: 0.08em;
   color: var(--d-muted);
 }
 .rg-drawer-section::after {
-  content: "";
   flex: 1;
   height: 1px;
   background: var(--d-faint);
 }
-.rg-drawer-list {
-  gap: 0;
-  border-bottom: 1px solid var(--d-faint);
-}
 .rg-drawer-link {
-  grid-template-columns: 26px minmax(0, 1fr) auto;
-  gap: 12px;
-  min-height: 62px;
-  padding: 11px 10px 11px 12px;
-  border: 0;
-  border-top: 1px solid var(--d-faint);
   border-radius: 0;
-  background: transparent;
   color: var(--d-muted);
   transition: background-color 180ms ease, color 180ms ease;
 }
 .rg-drawer-link:hover,
 .rg-drawer-link:focus-visible {
-  border-color: var(--d-faint);
-  background: color-mix(in srgb, var(--d-accent) 8%, transparent);
   color: var(--d-ink);
 }
 .rg-drawer-link[aria-current="page"] {
-  border-color: var(--d-faint);
-  background: linear-gradient(90deg, rgba(31, 53, 99, 0.42), transparent 88%);
-  box-shadow: inset 2px 0 0 var(--d-gold);
   color: var(--d-ink);
 }
 .rg-drawer-num {
@@ -542,52 +377,38 @@ body[data-nav-drawer="open"] .rg-drawer {
   height: auto;
   border-radius: 0;
   background: none;
-  color: var(--d-accent);
   font: 13px/1 var(--d-utility);
   letter-spacing: 0.03em;
   justify-self: start;
 }
 .rg-drawer-link[aria-current="page"] .rg-drawer-num {
   background: none;
-  color: var(--d-gold);
 }
 .rg-drawer-copy strong {
-  font: 600 16px/1.15 var(--d-display);
-  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: inherit;
 }
 .rg-drawer-copy small {
-  margin-top: 5px;
   overflow: visible;
-  font: 12px/1.4 var(--d-utility);
-  letter-spacing: 0.02em;
   color: var(--d-muted);
   text-overflow: clip;
   white-space: normal;
 }
 .rg-drawer-tag {
-  padding: 2px 6px;
   font: 700 12px/1.1 var(--d-utility);
   letter-spacing: 0.08em;
   color: var(--d-gold);
-  border-color: rgba(244, 214, 160, 0.55);
-  background: rgba(244, 214, 160, 0.14);
 }
 .rg-drawer-arrow {
   color: var(--d-muted);
 }
 .rg-drawer-foot {
   gap: 0;
-  padding-top: 0;
-  border-top: 1px solid var(--d-hair);
 }
 .rg-drawer-ext {
   width: 100%;
   min-height: 48px;
   padding: 0 10px 0 12px;
   border: 0;
-  border-bottom: 1px solid var(--d-faint);
   border-radius: 0;
   background: transparent;
   color: var(--d-ink);
@@ -614,12 +435,6 @@ body[data-nav-drawer="open"] .rg-drawer {
 .rg-menu-btn {
   border-radius: 0;
   border: 1px solid var(--hairline, rgba(242, 243, 245, 0.18));
-  background: color-mix(in srgb, var(--bg, #090a0c) 72%, transparent);
-}
-.rg-menu-btn:hover,
-.rg-menu-btn:focus-visible {
-  border-color: var(--accent, #8ab4f8);
-  background: color-mix(in srgb, var(--accent, #8ab4f8) 10%, var(--bg, #090a0c));
 }
 @media (max-width: 960px) {
   .masthead-actions .share-button {
@@ -628,20 +443,12 @@ body[data-nav-drawer="open"] .rg-drawer {
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════════════
-   MINIMAL PASS · 2026-12-22 (Claude Fable · design lane only)
-   Less boxy, to match the Player: Menu, Share and the drawer's close button lose their frames, and the
-   "Here" mark is a plain word in gold. Targets stay 44 px.
-   ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── no frames on Menu, Share and the drawer's close button; the "Here" mark is a plain word ── */
 .rg-menu-btn,
 .rg-menu-btn:hover,
 .rg-menu-btn:focus-visible {
   border-color: transparent;
   background: transparent;
-}
-.rg-menu-btn:hover,
-.rg-menu-btn:focus-visible {
-  color: var(--highlight, #f4d6a0);
 }
 @media (max-width: 960px) {
   .masthead-actions .share-button {
@@ -658,25 +465,14 @@ body[data-nav-drawer="open"] .rg-drawer {
 .rg-drawer-close:focus-visible {
   color: var(--d-gold);
 }
-.rg-drawer-tag {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
 @media (max-width: 960px) {
   .rg-menu-btn {
     padding-right: 2px;
   }
 }
-/* ══════════════════════════════════════════════════════════════════════════════════════
-   MENU, BOLDER · PANEL, OPEN INDEX · 2026-12-22, late (Claude Fable · on RG's picks)
-   - The Menu button is the brightest thing in the top bar: the word in gold and bold, three heavier bars,
-     still no box. The gold is the RG mark's, so it is the same in all five rooms.
-   - The panel was too blocky. It is an open index now: no row lines and no tinted block, big room names with
-     air between them, a small description under each, and the room you are in shown in gold with a gold dot.
-   nav-drawer.js and its markup are untouched.
-   ══════════════════════════════════════════════════════════════════════════════════════ */
+/* ── the Menu button is the brightest thing in the top bar (the word in gold and bold, three heavy bars, no box),
+   and the panel is an open index: big room names with air between them, a small description under each, the
+   room you are in shown in gold with a gold dot ── */
 .rg-menu-btn,
 .rg-menu-btn:hover,
 .rg-menu-btn:focus-visible {

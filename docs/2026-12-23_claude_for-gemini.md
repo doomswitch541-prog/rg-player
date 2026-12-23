@@ -162,6 +162,31 @@ their longest the bars ended 98 px from the left edge; the caption's text starts
 Measured again on 4 phone widths × 6 episodes: the gap is 6 to 49 px. Wider screens keep the 84 px meter.
 The stylesheet's stamp went to `styles.css?v=20261223-1` in `index.html`, `workbench.html` and `about.html`.
 
+## Cleanup, on RG's yes (12/23, about 1:30 AM)
+
+RG's words: "Push and yes to all the cleanup". Four things, all checked before the push:
+
+| What | Before | After |
+| --- | --- | --- |
+| `styles.css`: rules for four features no page or script has anymore (an older visual picker, the All / Music / Podcasts list filters, a track-kind tag, the About pop-up) | 3,420 lines | 32 rules out, 3,171 lines |
+| `nav-drawer.css`: settings that a later rule with the same selector always replaced (four layers had been stacked on the original) | 809 lines, 21,223 characters | 152 settings and 12 emptied rules out, 604 lines, 14,180 characters; the four layer banners are short part labels |
+| `assets/icons/rg-player-gothic-ipod-1024.png` (the old icon art, 2.3 MB, linked from no page, copied to the live site on every deploy) | deployed | deleted with `git rm`; it is still in the repo's history |
+| Version stamps | `styles.css?v=20261223-1`, `nav-drawer.css?v=20261222-5` | `styles.css?v=20261223-2` (3 pages), `nav-drawer.css?v=20261223-1` (5 pages) |
+
+How "unused" was decided: a rule went only when every selector in it names a class or id that appears nowhere in
+the five HTML pages or the eight scripts. If one of those features comes back, its rules are in
+`backups/styles.css.2026-12-23-fable-cleanup.bak`.
+
+Proof that nothing changed on screen: every element's full computed style (and its `::before` / `::after`) was
+recorded before and after, in 200 states: 5 rooms × 5 screen sizes, as loaded, menu open, every menu link
+hovered and focused, the visual picker open, plus one pass with "reduce motion" on. 39,002 element styles
+compared, 0 different. (192 more belong to the cover's moving border, which differs between two untouched
+runs and was left out.) The 5 rooms × 7 sizes measure is still all 0.
+
+The two tools are in `C:\tools\rg-player-preview\`: `css-fold.mjs` (reports by default, changes a file only
+with `--write`) and `computed-snapshot.mjs`. Left as they were, since RG's yes covered the two files above:
+`styles.css` still has 85 replaced settings, `visuals/night-transmission.css` 8, `workbench.css` 3.
+
 ## Still yours from the 12/22 note
 
 The `-levels.json` files for Night Transmission's displays (format in `2026-12-22_claude_for-gemini.md`).

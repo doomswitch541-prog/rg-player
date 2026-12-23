@@ -1061,147 +1061,6 @@ body[data-queue-open="true"] .queue-button .bars > span:last-child {
   text-transform: none;
 }
 
-.visual-mode-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  padding: 7px 8px 9px;
-  color: var(--muted);
-  font: 12px/1 var(--utility);
-  letter-spacing: 0.09em;
-}
-
-.visual-mode-heading strong {
-  color: var(--accent);
-  font-weight: 500;
-}
-
-.visual-room-option {
-  display: grid;
-  min-height: 66px;
-  padding: 10px;
-  grid-template-columns: 27px minmax(0, 1fr) 10px;
-  gap: 12px;
-  align-items: center;
-  border: 1px solid transparent;
-  border-top-color: var(--faint);
-  color: var(--muted);
-  background: transparent;
-  text-decoration: none;
-  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
-}
-
-.visual-room-option > span:nth-child(2) {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.visual-room-option strong,
-.visual-response-group button strong {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.visual-room-option small,
-.visual-response-group button small {
-  color: var(--muted);
-  font: 12px/1.1 var(--utility);
-  letter-spacing: 0.06em;
-}
-
-.visual-room-index {
-  display: grid;
-  width: 27px;
-  aspect-ratio: 1;
-  place-items: center;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.visual-room-option > i {
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid currentColor;
-  border-right: 1px solid currentColor;
-  transform: rotate(45deg);
-}
-
-.visual-room-option:hover,
-.visual-room-option:focus-visible,
-.visual-room-option.is-current {
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--hairline));
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-}
-
-.visual-room-option.is-current .visual-room-index {
-  border-color: var(--accent);
-  color: var(--bg);
-  background: var(--accent);
-}
-
-.visual-room-all {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 9px 14px;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.visual-room-all:hover,
-.visual-room-all:focus-visible { color: var(--ink); }
-
-.visual-response-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--hairline);
-}
-
-.visual-response-group .visual-mode-heading {
-  grid-column: 1 / -1;
-  padding-top: 12px;
-}
-
-.visual-response-group button {
-  display: grid;
-  min-height: 54px;
-  padding: 9px 7px;
-  gap: 5px;
-  border: 0;
-  border-right: 1px solid var(--faint);
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-.visual-response-group button:last-child { border-right: 0; }
-
-.visual-response-group button:hover,
-.visual-response-group button:focus-visible,
-.visual-response-group button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-.visual-response-group button[aria-pressed="true"] strong::before {
-  content: "";
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: 0 6px 1px 0;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--accent);
-  box-shadow: 0 0 7px var(--accent);
-}
-
 .gesture-note {
   position: absolute;
   z-index: 4;
@@ -1485,50 +1344,9 @@ body[data-playing="true"] .play-button .pause-icon {
   background: var(--highlight);
 }
 
-/* ── Catalog Library Filters (All · Music · Podcasts) ──────────────────── */
-.catalog-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 20px 12px 0;
-  border: 1px solid var(--hairline);
-}
-
-.catalog-filters button {
-  min-height: 30px;
-  padding: 0 6px;
-  border: 0;
-  color: var(--muted);
-  background: transparent;
-  cursor: pointer;
-  font: 12px/1 var(--utility);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-
-.catalog-filters button + button {
-  border-left: 1px solid var(--hairline);
-}
-
-.catalog-filters button[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--highlight);
-}
 
 .track-item[hidden] {
   display: none;
-}
-
-.track-kind {
-  display: inline-block;
-  margin-left: 5px;
-  padding: 1px 4px;
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
-  color: var(--highlight);
-  font: 12px/1.2 var(--utility);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  vertical-align: middle;
 }
 
 /* ── Orb-Style Cadence Variance & Pace Controls (Resonance Hour) ───────── */
@@ -1855,64 +1673,6 @@ body[data-playing="true"] .play-button .pause-icon {
 .footer-state {
   display: flex;
   gap: 8px;
-}
-
-.about-dialog {
-  width: min(520px, calc(100vw - 32px));
-  padding: 42px;
-  border: 1px solid var(--hairline);
-  color: var(--ink);
-  background: color-mix(in srgb, var(--surface) 72%, var(--bg));
-  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
-}
-
-.about-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(12px);
-}
-
-.about-dialog h2 {
-  margin: 0 0 24px;
-  font: 700 clamp(2.6rem, 8vw, 4.6rem)/0.86 var(--display);
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-}
-
-.about-dialog > p:not(.eyebrow) {
-  max-width: 46ch;
-  color: color-mix(in srgb, var(--ink) 76%, transparent);
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.dialog-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 42px;
-  height: 42px;
-  border: 0;
-  color: var(--muted);
-  background: transparent;
-  font: 300 28px/1 var(--body);
-  cursor: pointer;
-}
-
-.dialog-links {
-  display: flex;
-  margin-top: 28px;
-  padding-top: 18px;
-  gap: 18px;
-  border-top: 1px solid var(--faint);
-  flex-wrap: wrap;
-}
-
-.dialog-links a {
-  color: var(--highlight);
-  font: 12px/1 var(--utility);
-  letter-spacing: 0.08em;
-  text-underline-offset: 4px;
-  text-transform: uppercase;
 }
 
 .toast {
@@ -2424,14 +2184,6 @@ html[data-ready="true"] .site-footer {
 
   .site-footer {
     display: none;
-  }
-
-  .about-dialog {
-    padding: 36px 24px 30px;
-  }
-
-  .dialog-links {
-    display: grid;
   }
 
   .toast {
