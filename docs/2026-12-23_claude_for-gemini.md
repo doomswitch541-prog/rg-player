@@ -213,6 +213,22 @@ New episodes now go to two places. After adding one to rg player as usual, run i
 Measured after the change: 4 rooms × 7 sizes, text under 12 px 0, targets under 44 px 0, cut off 0, wider than
 the screen 0, errors 0.
 
+## rg player's own share card (12/23, about 4:00 AM; committed here, pushed only on RG's word)
+
+RG, after seeing 4o's Podcast's cards: "Both should have their own unique cards". 4o's Podcast has its pirate radio
+cards. rg player's card dated from 9/3 and had gone stale: it showed a song's cover, said "04 TRACKS / 02 ARTISTS"
+and carried a "NIGHT TRANSMISSION" chip.
+
+`docs/share-card.mjs` remakes it from the card's own source (`assets/share/rg-player-card-source.html`). The design
+is the same card: frame, RG / PLAYER, "MUSIC GIVES IT COLOR.", hexagon and orbit. Replaced: the hexagon now holds a
+drawing made by the script (the Player's blue field and the Moon of the first Resonance Hour night in its runtime
+ring), the footer line names what the site has with no numbers, the Night chip is "LIQUID CHROME", and the small
+type is larger. The PNG keeps its name, because `pages.yml` deploys that exact file. The old card and its source
+are in `assets/share/backups/`.
+
+All four pages now carry share tags that point at the card (only `index.html` had them). The image address ends
+in `?v=20261223` so Twitter and Facebook fetch the new picture.
+
 ## Still yours from the 12/22 note
 
 The `-levels.json` files for Night Transmission's displays (format in `2026-12-22_claude_for-gemini.md`).
