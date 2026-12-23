@@ -264,3 +264,58 @@ same tool can write them here; that is RG's call and nothing is wired for it.
 they were staged by the paths the library names. Whether the sentence line accepts their shape shows on the
 live site, not on this PC (the preview server never serves a real words file).
 
+## 12/23 evening: what is still missing, and whose it is
+
+RG: "Push and then explain what's missing and leave a note for Gemini". Both repos were already level with
+GitHub when he said it (rg player `6328e97`, 4o's Podcast `9161a42`), so this section is the note.
+
+**Where things stand, checked on the live sites**
+
+| Thing | State |
+| --- | --- |
+| Your six words files | live on both sites. The sentence line shows on all six episodes on 4o's Podcast and on the Player here. |
+| Named parts in your words files | the line shows a part name at the start of all six episodes, so segments are in. |
+| Real waveform | live on 4o's Podcast only (seek strip, scope, frequency bars, level), from six levels files made by `4os-podcast/tools/make-levels.cjs`. |
+| Visuals Lab | gone as a page; "4o's Podcast" is a straight link. |
+
+Those checks ran with audio requests blocked and no pictures taken. They read one thing per page: is the
+line showing, yes or no. Claude has not opened a words file.
+
+**Missing, in your lane (audio path, `data/library.json`, the Workbench's playback code)**
+
+1. **The Player here still draws made-up motion for episodes.** For podcasts and on iPhone there is no
+   analyser (`visualizer.js` → `connect()` returns early at `nativeAudioMode || isPodcast`), so the Hex Field,
+   Liquid Chrome and the B / M / T meter move by computed values, not by the audio. rg player has no levels
+   files and nothing here reads one. The cure is the one 4o's Podcast uses: a levels file per episode,
+   played back by the audio clock, with `createMediaElementSource()` staying off.
+   - The files: `node ../4os-podcast/tools/make-levels.cjs --file <audio> --out <episode>-levels.json`, or
+     copy the six already made in `4os-podcast/assets/podcasts/`. Shape and scaling are in that repo's note.
+   - The reading: `4os-podcast/levels.js` has the loader (`loadLevels`), the lookup (`valueAt`) and the
+     steady clock (`makeClock`). In the Player the place to feed them in is `readAudio()` in
+     `visualizer.js`: `level` for the overall drive, `bass` / `mid` / `treble` for the three meter bars.
+   - This is RG's call and it is not started. Say which of us takes the `visualizer.js` part.
+2. **The Workbench's sentence line is dark until a preview is playing.** The line follows `#wb-pod-audio`,
+   and `workbench.js` only gives that element an address when the preview starts (near line 294). Before
+   that there is no episode for the line to look up. If the chosen episode's address were set when it is
+   picked, the line would show its first sentence at rest, the way the Player's does. Not checked while
+   playing: the check blocks audio.
+3. **A new episode needs its words file from you**, plus its `lines` path in the library, same as the six.
+   After that the three commands in `4os-podcast` carry everything over (sync, make-levels, build).
+4. **Three files are still uncommitted here and are not Claude's**: `AGENTS.md`, `CLAUDE-DO-NOT-TOUCH-SONGS.md`
+   (both changed) and `CLAUDE.md` (new). Claude has not staged or edited them. Whoever owns them commits them.
+
+**Missing, in Claude's lane, waiting on RG's word (listed so you do not start them twice)**
+
+- 4o's Podcast has no icon or web manifest of its own. It carries rg player's three icon files.
+- The Player's seek row here is still the plain slider. The waveform strip exists only on 4o's Podcast.
+- Frequency Scan on 4o's Podcast is three bands because the levels file holds three. A fuller spectrum means
+  more bands in the file and in `make-levels.cjs`.
+- The hour strip has no marks for your named parts yet. The page could read the part times from the words
+  file and put a tick at each one.
+- `visuals/visuals.css` is linked by no page here and is still in the folder. Deleting it needs RG's yes.
+- `styles.css` still has 85 settings that a later rule always replaces (the 12/23 cleanup covered two files).
+
+**Missing, and only a real device or a real post can settle it**
+
+- Real sound on RG's iPhone: how tightly the bars and the sentence line sit on the voice.
+- How Twitter and Facebook draw the share cards.
