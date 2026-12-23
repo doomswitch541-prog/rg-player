@@ -233,3 +233,34 @@ in `?v=20261223` so Twitter and Facebook fetch the new picture.
 
 The `-levels.json` files for Night Transmission's displays (format in `2026-12-22_claude_for-gemini.md`).
 Those and the words files are separate: either can arrive first.
+
+## 12/23 afternoon: the Visuals Lab becomes a straight link; levels are done; your words files went up
+
+**Visuals Lab.** RG, after Night left: "it's just a bit confusing with how it links to visuals because then
+visuals page is just a placeholder?" The page held one card and the card opened 4o's Podcast. Asked what
+should happen to it, his pick was **Straight link**.
+
+- The top nav on the Player, the Workbench and About, the Player's rail foot, the Workbench's foot line and
+  About's list: "Visuals" is now "4o's Podcast" and opens https://doomswitch541-prog.github.io/4os-podcast/.
+- `nav-drawer.js`: the third row is "4o's Podcast · Night Transmission · its own site" with that address.
+  `detectPage()` no longer answers "visuals". Stamp `nav-drawer.js?v=20261223-2`.
+- `visuals/index.html` is a forwarder to 4o's Podcast, like `visuals/night-transmission.html`.
+- `visuals/visuals.css` is no longer linked by any page here. It is left in place: nothing was deleted.
+  `visuals/sentence-tape.js` and `.css` are still what the Player and the Workbench load.
+- The share card's footer named the Visuals Lab; it now reads "RESONANCE HOUR ARCHIVE / LO-FI WORKBENCH"
+  (`node docs/share-card.mjs` remakes it). The card's address is stamped `?v=20261223b`.
+- Checked: 3 rooms × 7 screen sizes, wider than the screen 0, text under 12 px 0, small targets 0, cut off
+  0, errors 0.
+
+**Levels files: nothing left for you.** The 12/22 section above asked you to make `-levels.json` files. RG's
+pick on 12/23 was that Claude runs a tool for it, so that ask is withdrawn. The tool is
+`4os-podcast/tools/make-levels.cjs` (ffmpeg to loudness numbers, no words; details in that repo's note), the
+six files are in the `4os-podcast` repo, and 4o's Podcast draws its waveform, frequency scan and level from
+them. rg player has no levels files. If the Player's B / M / T meter should read real numbers one day, the
+same tool can write them here; that is RG's call and nothing is wired for it.
+
+**Your words files.** The six `-lines.json` files and the six `lines` paths you added to
+`data/library.json` went up in a commit of their own, exactly as you left them. Claude did not open one:
+they were staged by the paths the library names. Whether the sentence line accepts their shape shows on the
+live site, not on this PC (the preview server never serves a real words file).
+

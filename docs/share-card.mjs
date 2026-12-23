@@ -40,7 +40,8 @@ let html = fs.readFileSync(path.join(HERE, 'assets/share/rg-player-card-source.h
 const swap = (from, to) => { if (html.split(from).length !== 2) { if (html.includes(to)) return; throw new Error('the card source no longer has: ' + from.slice(0, 60)); } html = html.replace(from, to); };
 swap('<img src="../resonance/artwork/2024-julez-somewhere.jpg" alt="">', art.replace(/\n/g, ''));
 swap('.hex img { width: 100%; height: 100%; object-fit: cover; clip-path: inherit; filter: saturate(.82) contrast(1.15) brightness(.8); }', '.hex svg { display: block; width: 100%; height: 100%; clip-path: inherit; }');
-swap('<div class="footer">04 TRACKS / 02 ARTISTS / VISUAL ROOMS</div>', '<div class="footer">RESONANCE HOUR ARCHIVE / LO-FI WORKBENCH / VISUALS LAB</div>');
+swap('<div class="footer">RESONANCE HOUR ARCHIVE / LO-FI WORKBENCH / VISUALS LAB</div>', '<div class="footer">RESONANCE HOUR ARCHIVE / LO-FI WORKBENCH</div>'); // the Visuals Lab became a link to 4o's Podcast, 12/23
+swap('<div class="footer">04 TRACKS / 02 ARTISTS / VISUAL ROOMS</div>', '<div class="footer">RESONANCE HOUR ARCHIVE / LO-FI WORKBENCH</div>');
 swap('<span>HEX FIELD</span><span>NIGHT TRANSMISSION</span><span>PHONE FIRST</span>', '<span>HEX FIELD</span><span>LIQUID CHROME</span><span>PHONE FIRST</span>');
 swap('<div class="micro">RG ARCHIVE // AUDIO-REACTIVE LISTENING SYSTEM</div>', '<div class="micro">4o RESONANCE HOUR // AUDIO-REACTIVE LISTENING ROOM</div>');
 swap('      font: 12px/1 monospace;\n      letter-spacing: .24em;', '      font: 16px/1 monospace;\n      letter-spacing: .2em;');

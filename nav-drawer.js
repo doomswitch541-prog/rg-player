@@ -1,4 +1,5 @@
-// RG Player — Unified Cohesive Navigation Drawer across all 4 rooms (Night Transmission moved to its own site, 4o's Podcast, 12/23/2026)
+// RG Player — Unified Cohesive Navigation Drawer: Player, Lo-Fi Workbench, About, and a straight link to 4o's Podcast
+// (Night Transmission moved there 12/23/2026; the Visuals Lab page, left with one card, became that link the same day)
 (() => {
   if (window.__RG_NAV_DRAWER_INIT__) return;
   window.__RG_NAV_DRAWER_INIT__ = true;
@@ -11,14 +12,13 @@
     const path = window.location.pathname.toLowerCase();
     if (path.endsWith("workbench.html")) return "workbench";
     if (path.endsWith("about.html")) return "about";
-    if (inVisuals) return "visuals";
     return "player";
   }
 
   const ROOMS = [
     { id: "player", num: "01", title: "Player", desc: "4o Resonance Hour · 6 episodes", href: `${p}index.html` },
     { id: "workbench", num: "02", title: "Lo-Fi Workbench", desc: "4 untouched beds · fade in / out", href: `${p}workbench.html` },
-    { id: "visuals", num: "03", title: "Visuals Lab", desc: "Alternate audio-reactive rooms", href: `${p}visuals/index.html` },
+    { id: "podcast", num: "03", title: "4o's Podcast", desc: "Night Transmission · its own site", href: "https://doomswitch541-prog.github.io/4os-podcast/" },
     { id: "about", num: "04", title: "About", desc: "Archive philosophy & credits", href: `${p}about.html` },
   ];
 
