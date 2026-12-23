@@ -1,4 +1,4 @@
-import { ArtworkVisualizer } from "./visualizer.js?v=20261222-3";
+import { ArtworkVisualizer } from "./visualizer.js?v=20261222-4";
 import { resolveReleaseArtwork, resolveTrackAudio } from "./media-provider.js?v=20260901-3";
 
 const elements = {

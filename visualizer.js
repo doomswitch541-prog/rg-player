@@ -1,4 +1,4 @@
-import { LiquidChromeRenderer } from "./liquid-chrome.js?v=20260903-1";
+import { LiquidChromeRenderer } from "./liquid-chrome.js?v=20261222-4";
 
 const TAU = Math.PI * 2;
 
@@ -608,6 +608,7 @@ export class ArtworkVisualizer {
     }
     this.pixelRatio = ratio;
     this.stage.dataset.sharpness = ratio.toFixed(2);
+    if (this.dockTrackLine) this.dockTrackLine();
     this.width = bounds.width;
     this.height = bounds.height;
     this.liquidRenderer.resize(bounds.width, bounds.height, ratio);
@@ -1321,15 +1322,28 @@ export class ArtworkVisualizer {
     const span = right - left;
     if (span < 40) return;
 
-    const maxBar = full ? (wide ? 30 : 22) : Math.max(6, Math.min(12, this.height * 0.026));
-    const base = full ? this.height - (wide ? 38 : 30) : this.height;
+    if (!this.trackLineBound) this.bindTrackLine();
+    this.trackLineGeometry = { left, span };
+    // a press (or, with a mouse, a hover) lifts the line and shows the time under the finger
+    const scrub = this.trackLineScrub ?? null;
+    const hover = scrub === null ? this.trackLineHover ?? null : null;
+    const wanted = scrub !== null ? 1 : hover !== null ? 0.45 : 0;
+    this.trackLineLift = (this.trackLineLift || 0) + (wanted - (this.trackLineLift || 0)) * (this.reducedMotion ? 1 : 0.25);
+    const restBar = full ? (wide ? 30 : 22) : Math.max(6, Math.min(12, this.height * 0.026));
+    const maxBar = restBar * (1 + this.trackLineLift * 0.9);
+    // on a laptop the stage can run below the window; the line then rides the bottom of the window (see dockTrackLine)
+    const base = full ? this.height - (wide ? 38 : 30) : this.height - (this.trackLineInset || 0);
     const step = wide ? 4 : 3;
     const barWidth = step - 1;
     const columns = Math.floor(span / step);
     const levels = this.buildTrackLine(columns, duration);
     const lit = colorAt(this.getSignalColors(), this.palettePhase + 0.7);
     const rest = this.palette.highlight;
-    const head = left + span * progress;
+    // The played part stays one bright color (the cover's highlight, warmed a little by the moving palette color).
+    // The moving color alone passes through dark tones, and the played part would fade into the rest.
+    const played = mixHex(rest, lit, 0.28);
+    // while a finger is on the line, the lit part follows the finger
+    const head = left + span * (scrub !== null ? scrub : progress);
 
     // a new sentence lifts the line at the playhead for a moment
     if (cues && this.isPlaying) {
@@ -1365,7 +1379,7 @@ export class ArtworkVisualizer {
     if (levels) {
       // two passes, one color each: what is still to come, then what has played
       for (let pass = 0; pass < 2; pass += 1) {
-        ctx.fillStyle = pass ? rgba(lit, 0.92) : rgba(rest, full ? 0.3 : 0.24);
+        ctx.fillStyle = pass ? rgba(played, 0.95) : rgba(rest, full ? 0.3 : 0.24);
         for (let index = 0; index < columns; index += 1) {
           const x = left + index * step;
           const played = x + barWidth / 2 <= head;
@@ -1380,8 +1394,8 @@ export class ArtworkVisualizer {
       // a song, or an episode with no sentence times: a plain progress hairline
       ctx.fillStyle = rgba(rest, full ? 0.3 : 0.22);
       ctx.fillRect(left, base - 1.5, span, 1.5);
-      ctx.fillStyle = rgba(lit, 0.92);
-      ctx.fillRect(left, base - 1.5, span * progress, 1.5);
+      ctx.fillStyle = rgba(played, 0.95);
+      ctx.fillRect(left, base - 1.5, span * (scrub !== null ? scrub : progress), 1.5);
     }
 
     if (duration > 0) {
@@ -1394,6 +1408,26 @@ export class ArtworkVisualizer {
       }
       ctx.fillStyle = rgba(mixHex(lit, "#ffffff", 0.55), 0.96);
       ctx.fillRect(head - 0.75, base - maxBar - 3, 1.5, maxBar + 3);
+    }
+
+    const pointed = scrub !== null ? scrub : hover;
+    if (pointed !== null && duration > 0) {
+      const x = left + span * pointed;
+      const label = formatClock(pointed * duration);
+      const utility = this.trackLineUtility || (this.trackLineUtility = getComputedStyle(this.stage).getPropertyValue("--utility").trim() || "monospace");
+      ctx.fillStyle = rgba(mixHex(lit, "#ffffff", 0.55), scrub !== null ? 0.96 : 0.6);
+      ctx.fillRect(x - 0.75, base - maxBar - 8, 1.5, maxBar + 8);
+      ctx.font = `600 13px ${utility}`;
+      ctx.textBaseline = "alphabetic";
+      ctx.textAlign = "center";
+      const half = ctx.measureText(label).width / 2 + 6;
+      const labelX = Math.min(this.width - half, Math.max(half, x));
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = rgba(this.palette.background, 0.9);
+      ctx.strokeText(label, labelX, base - maxBar - 13);
+      ctx.fillStyle = rgba(mixHex(rest, "#ffffff", 0.6), scrub !== null ? 1 : 0.8);
+      ctx.fillText(label, labelX, base - maxBar - 13);
     }
 
     if (full) {
@@ -1440,6 +1474,89 @@ export class ArtworkVisualizer {
       }
     }
     ctx.restore();
+  }
+
+  // ── Pressing the track line ─────────────────────────────────────────────────────────────────────────────
+  // The line is also a way to move through the track: press it to jump there, or press and slide along it.
+  // One invisible strip (.track-line-hit, sized in styles.css) takes the press. Nothing here seeks on its own:
+  // it moves the page's own seek slider (#seek) and fires that slider's events, so the jump runs through the
+  // player's existing seek code. A press that turns into a page scroll is dropped and the slider is put back.
+  bindTrackLine() {
+    this.trackLineBound = true;
+    const seek = document.getElementById("seek");
+    if (!seek) return;
+    const strip = document.createElement("div");
+    strip.className = "track-line-hit";
+    strip.setAttribute("aria-hidden", "true");
+    this.stage.append(strip);
+
+    let pointer = null;
+    let before = "0";
+    const fractionAt = (event) => {
+      const bounds = this.stage.getBoundingClientRect();
+      const geometry = this.trackLineGeometry || { left: 0, span: bounds.width };
+      return Math.min(1, Math.max(0, (event.clientX - bounds.left - geometry.left) / Math.max(1, geometry.span)));
+    };
+    const show = (value) => {
+      seek.value = value;
+      seek.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const follow = (event) => {
+      this.trackLineScrub = fractionAt(event);
+      show(String(Math.round(this.trackLineScrub * 1000)));
+    };
+    const finish = (event, jump) => {
+      if (pointer !== event.pointerId) return;
+      pointer = null;
+      this.trackLineScrub = null;
+      strip.classList.remove("is-held");
+      if (jump) {
+        seek.dispatchEvent(new Event("change", { bubbles: true }));
+      } else {
+        show(before);
+        seek.dispatchEvent(new Event("pointercancel"));
+      }
+    };
+
+    strip.addEventListener("pointerdown", (event) => {
+      if (event.button > 0 || pointer !== null) return;
+      pointer = event.pointerId;
+      before = seek.value;
+      strip.classList.add("is-held");
+      this.trackLineHover = null;
+      try {
+        strip.setPointerCapture(event.pointerId);
+      } catch {}
+      seek.dispatchEvent(new Event("pointerdown"));
+      follow(event);
+    });
+    strip.addEventListener("pointermove", (event) => {
+      if (pointer === event.pointerId) follow(event);
+      else if (pointer === null && event.pointerType === "mouse") this.trackLineHover = fractionAt(event);
+    });
+    strip.addEventListener("pointerup", (event) => finish(event, true));
+    strip.addEventListener("pointercancel", (event) => finish(event, false));
+    strip.addEventListener("pointerleave", () => {
+      this.trackLineHover = null;
+    });
+
+    // Where the stage is taller than the window (1366 x 768 laptops: by 108 px), its bottom edge is off screen.
+    // The line and its strip then sit at the bottom of the window, and go back to the stage's own bottom edge
+    // once that is scrolled into view. Measured on scroll and resize only, never per frame.
+    this.dockTrackLine = () => {
+      const full = (document.fullscreenElement || document.webkitFullscreenElement) === this.stage;
+      const bounds = this.stage.getBoundingClientRect();
+      const below = full ? 0 : Math.max(0, bounds.bottom - window.innerHeight);
+      const inset = Math.round(Math.min(below, Math.max(0, bounds.height - 160)));
+      if (inset === this.trackLineInset) return;
+      this.trackLineInset = inset;
+      strip.style.bottom = `${inset}px`;
+    };
+    window.addEventListener("scroll", this.dockTrackLine, { passive: true });
+    window.addEventListener("resize", this.dockTrackLine, { passive: true });
+    document.addEventListener("fullscreenchange", this.dockTrackLine);
+    document.addEventListener("webkitfullscreenchange", this.dockTrackLine);
+    this.dockTrackLine();
   }
 
   // Sharpness pacing (see resize()). Start at the old 2x, climb half a step at a time toward the screen's own

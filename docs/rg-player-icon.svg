@@ -1,0 +1,23 @@
+<!-- rg player home-screen icon (Claude Fable, 2026-12-22, on RG's pick: the player with the moon seal as its wheel).
+     The seal is the first Resonance Hour's: the Moon of Nov 25, 2026 at 9 PM Central (waning gibbous, 96.7% lit) inside
+     that episode's ring (46:37 on a 90-minute dial). The bars on the screen are made-up heights, not any episode's.
+     The PNGs in assets/icons/ are this file rendered at 1024 px and scaled down. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <defs>
+      <radialGradient id="ge" cx="50%" cy="46%" r="72%"><stop offset="0" stop-color="#13254c"/><stop offset="0.55" stop-color="#0a1226"/><stop offset="1" stop-color="#060913"/></radialGradient>
+      <linearGradient id="gold-e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6de"/><stop offset="1" stop-color="#f4d6a0"/></linearGradient>
+      <radialGradient id="glow-e" cx="50%" cy="50%" r="50%"><stop offset="0.5" stop-color="#f4d6a0" stop-opacity="0.2"/><stop offset="1" stop-color="#f4d6a0" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="512" height="512" fill="url(#ge)"/>
+    <rect x="136" y="60" width="240" height="392" rx="34" fill="rgba(6,9,19,0.45)" stroke="#8ab4f8" stroke-opacity="0.85" stroke-width="7"/>
+    <rect x="162" y="88" width="188" height="124" fill="#0b1226" stroke="#8ab4f8" stroke-opacity="0.35" stroke-width="2"/>
+    <g id="bars-e"><rect x="176.00" y="147.42" width="6.61" height="50.58" fill="#f4d6a0" fill-opacity="0.95"/><rect x="186.67" y="149.50" width="6.61" height="48.50" fill="#f4d6a0" fill-opacity="0.95"/><rect x="197.33" y="164.59" width="6.61" height="33.41" fill="#f4d6a0" fill-opacity="0.95"/><rect x="208.00" y="155.10" width="6.61" height="42.90" fill="#f4d6a0" fill-opacity="0.95"/><rect x="218.67" y="164.69" width="6.61" height="33.31" fill="#f4d6a0" fill-opacity="0.95"/><rect x="229.33" y="154.31" width="6.61" height="43.69" fill="#f4d6a0" fill-opacity="0.95"/><rect x="240.00" y="156.17" width="6.61" height="41.83" fill="#f4d6a0" fill-opacity="0.95"/><rect x="250.67" y="165.46" width="6.61" height="32.54" fill="#dfe6f5" fill-opacity="0.3"/><rect x="261.33" y="140.85" width="6.61" height="57.15" fill="#dfe6f5" fill-opacity="0.3"/><rect x="272.00" y="152.99" width="6.61" height="45.01" fill="#dfe6f5" fill-opacity="0.3"/><rect x="282.67" y="127.58" width="6.61" height="70.42" fill="#dfe6f5" fill-opacity="0.3"/><rect x="293.33" y="152.19" width="6.61" height="45.81" fill="#dfe6f5" fill-opacity="0.3"/><rect x="304.00" y="171.99" width="6.61" height="26.01" fill="#dfe6f5" fill-opacity="0.3"/><rect x="314.67" y="181.58" width="6.61" height="16.42" fill="#dfe6f5" fill-opacity="0.3"/><rect x="325.33" y="160.72" width="6.61" height="37.28" fill="#dfe6f5" fill-opacity="0.3"/></g>
+    <circle cx="256" cy="334" r="104" fill="url(#glow-e)"/>
+    <circle cx="256" cy="334" r="78" fill="none" stroke="#dfe6f5" stroke-opacity="0.22" stroke-width="5"/>
+    <!-- the first Resonance Hour's ring: 46:37 on a 90-minute dial, from 12 o'clock -->
+    <path d="M256 256 A78 78 0 1 1 247.17 411.5" fill="none" stroke="#f4d6a0" stroke-width="7"/>
+    <path d="M256 243 v15" stroke="#f4d6a0" stroke-width="5"/>
+    <circle cx="256" cy="334" r="50" fill="#0f1930" stroke="#8ab4f8" stroke-opacity="0.6" stroke-width="2"/>
+    <!-- the Moon of Nov 25, 2026 at 9 PM Central: waning gibbous, 96.7% lit (lit on the left) -->
+    <path d="M256 284 A50 50 0 0 1 256 384 A46.7 50 0 0 1 256 284 Z" fill="url(#gold-e)" transform="translate(512 0) scale(-1 1)"/>
+  </svg>
