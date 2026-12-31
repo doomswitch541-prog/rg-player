@@ -1,6 +1,10 @@
 /* ════════════════════════════════════════════════════════════════════════════════════════════════════
-   THE SENTENCE TAPE · 2026-12-23 (Claude Fable, on RG's word)
-   One line of words that moves with the voice, in the Player, Night Transmission and the Lo-Fi Workbench.
+   THE SENTENCE TAPE · 2026-12-23 (Claude Fable, on RG's word) · a standing list since 2026-12-31
+   The words of an episode as a list that stands still, in the Player and the Lo-Fi Workbench (Night
+   Transmission's rules stay for its old page). Each sentence is a row; the one being spoken fades up bright
+   and sits at the top of a small window; the list steps once when the voice moves on. Nothing moves
+   sideways. The window is a plain scroller (finger, wheel, scroll bar, keys), and a Back to the voice
+   button shows once it has been moved by hand.
    The element is made by visuals/sentence-tape.js and only exists on screen when the episode has a words
    file (docs/2026-12-23_claude_for-gemini.md). Its colors are each room's own cover-driven colors.
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -8,16 +12,15 @@
   --tape-now: var(--highlight, var(--track-highlight, #f2f3f5));
   --tape-rest: var(--accent, var(--track-accent, #a9b1bb));
   --tape-size: 16px;
-  --tape-gap: 40px;
-  --tape-head: 26; /* where the word being spoken sits, in percent of the lane (the script reads this) */
+  --tape-line: 24px; /* one line of words. The window's height and every step are whole lines (the script reads this) */
+  --tape-lines: 3;   /* how many lines the window shows */
   position: relative;
   display: block;
   min-width: 0;
   color: var(--tape-now);
-  font: 500 var(--tape-size) / 1.5 var(--body, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
+  font: 500 var(--tape-size) / var(--tape-line) var(--body, "Helvetica Neue", "Segoe UI", Arial, sans-serif);
   letter-spacing: 0.006em;
   text-transform: none;
-  pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
   animation: sentence-tape-in 520ms ease both;
@@ -29,79 +32,121 @@
   from { opacity: 0; }
 }
 
-/* the lane: words already spoken dim as they pass the reading point, and both ends fade out */
-.sentence-tape-lane {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.3) 6%, rgba(0, 0, 0, 0.5) calc(var(--tape-head) * 1% - 9%), #000 calc(var(--tape-head) * 1%), #000 82%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.3) 6%, rgba(0, 0, 0, 0.5) calc(var(--tape-head) * 1% - 9%), #000 calc(var(--tape-head) * 1%), #000 82%, transparent 100%);
-}
-.sentence-tape-run {
+/* the state line: which sentence the voice is on, and whether the list is with the voice or was moved by hand */
+.sentence-tape-state {
   display: flex;
   align-items: baseline;
-  gap: var(--tape-gap);
-  width: max-content;
+  gap: 10px;
+  min-height: 20px;
+  margin: 0 0 6px;
+  color: var(--tape-rest);
+  font: 500 12px / 20px var(--utility, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   white-space: nowrap;
-  will-change: transform;
 }
-.sentence-tape-line {
+.sentence-tape-count {
+  font-variant-numeric: tabular-nums;
+}
+.sentence-tape-mode {
+  opacity: 0.72;
+}
+.sentence-tape.is-browsing .sentence-tape-mode {
+  color: var(--tape-now);
+  opacity: 1;
+}
+
+/* the window: a plain scroller, a whole number of lines tall */
+.sentence-tape-lane {
   position: relative;
-  flex: none;
+  height: calc(var(--tape-line) * var(--tape-lines));
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tape-rest) transparent;
+  scrollbar-color: color-mix(in srgb, var(--tape-rest) 42%, transparent) transparent;
+  outline: none;
+  /* a line that the window's edge cuts through (the list moved by hand) fades out there */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 4px, #000 calc(100% - 4px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 4px, #000 calc(100% - 4px), transparent 100%);
+}
+.sentence-tape-lane:focus-visible {
+  outline: 1px solid var(--tape-rest);
+  outline-offset: 3px;
+}
+/* room under the last sentence, so it can sit at the top of the window like every other one */
+.sentence-tape-run {
+  display: block;
+  padding-bottom: calc(var(--tape-line) * (var(--tape-lines) - 1));
+}
+/* a sentence: dim until the voice reaches it, bright while it is spoken, dimmer once it has passed */
+.sentence-tape-line {
+  display: block;
+  padding: 0 6px 0 12px;
+  border-left: 1px solid transparent;
   opacity: 0.44;
-  transition: opacity 420ms ease;
+  overflow-wrap: anywhere;
+  transition: opacity 420ms ease, border-color 420ms ease;
+}
+.sentence-tape-line.is-past {
+  opacity: 0.3;
 }
 .sentence-tape-line.is-now {
+  border-left-color: var(--tape-rest);
   opacity: 1;
 }
 .sentence-tape.is-waiting .sentence-tape-line.is-now {
+  border-left-color: transparent;
   opacity: 0.44;
 }
-/* the rail's diamond between one sentence and the next */
-.sentence-tape-line + .sentence-tape-line::before,
-.sentence-tape-heading + .sentence-tape-line::before,
-.sentence-tape-line + .sentence-tape-heading::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: calc(var(--tape-gap) / -2);
-  width: 5px;
-  height: 5px;
-  background: var(--tape-rest);
-  opacity: 0.7;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-/* a named part of the episode runs through the tape ahead of its first sentence */
+/* a named part of the episode sits above its first sentence */
 .sentence-tape-heading {
-  position: relative;
-  flex: none;
+  display: block;
+  padding: 0 6px 0 12px;
+  border-left: 1px solid transparent;
   color: var(--tape-rest);
-  font: 600 max(12px, 0.76em) / 1.5 var(--utility, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
+  font: 600 max(12px, 0.76em) / var(--tape-line) var(--utility, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
-/* reduced motion: the sentence being spoken, standing still */
-.sentence-tape.is-still .sentence-tape-lane {
-  -webkit-mask-image: none;
-  mask-image: none;
+/* Back to the voice: shows only after the list was moved by hand. Its box is 44 px so a thumb can hit it. */
+.sentence-tape-back {
+  position: absolute;
+  top: -12px;
+  right: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border: 0;
+  background: none;
+  color: var(--tape-now);
+  font: 600 12px / 1 var(--utility, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.sentence-tape.is-still .sentence-tape-run {
-  display: block;
-  width: auto;
-  white-space: normal;
-  text-align: center;
-  transform: none !important;
-}
-.sentence-tape.is-still .sentence-tape-line:not(.is-now),
-.sentence-tape.is-still .sentence-tape-heading {
+.sentence-tape-back[hidden] {
   display: none;
 }
-.sentence-tape.is-still .sentence-tape-line.is-now {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+.sentence-tape-back:focus-visible {
+  outline: 1px solid var(--tape-now);
+  outline-offset: -6px;
 }
+.sentence-tape-back-short {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sentence-tape {
     animation: none;
@@ -113,38 +158,81 @@
 
 /* ── Player · phones: right under the stage's track line, the first thing in the controls ── */
 .sentence-tape[data-room="player"][data-place="under"] {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
 }
 
-/* ── Player · wider screens: inside the stage ── */
+/* ── Player · wider screens: inside the stage. The words are centered, with no state line: the Back to the voice
+   button showing is what says the list was moved by hand. ── */
 .sentence-tape[data-room="player"][data-place="stage"],
 .sentence-tape[data-room="player"][data-place="full"] {
   position: absolute;
   z-index: 3;
+  text-align: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.86), 0 0 5px var(--bg, #090a0c), 0 0 18px var(--bg, #090a0c);
   transition: opacity 260ms ease;
 }
-/* in the page: along the stage's top row, in the open stretch between its controls (the script measures it) */
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-state,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-state {
+  display: none;
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-lane,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-lane {
+  scrollbar-width: none;
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-lane::-webkit-scrollbar,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-lane::-webkit-scrollbar {
+  display: none;
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-line,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-line,
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-heading,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-heading {
+  padding: 0;
+  border-left: 0;
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-back,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-back {
+  top: 50%;
+  padding: 0 12px;
+  border-radius: 3px;
+  background: var(--bg, #090a0c);
+  background: color-mix(in srgb, var(--bg, #090a0c) 84%, transparent);
+  text-shadow: none;
+  transform: translateY(-50%);
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-back-long,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-back-long {
+  display: none;
+}
+.sentence-tape[data-room="player"][data-place="stage"] .sentence-tape-back-short,
+.sentence-tape[data-room="player"][data-place="full"] .sentence-tape-back-short {
+  display: inline;
+}
+/* in the page: two lines in the stage's top row, in the open stretch between its controls (the script measures it).
+   Two 22 px lines are the same 44 px the row's controls are tall. */
 .sentence-tape[data-room="player"][data-place="stage"] {
-  --tape-size: 16px;
+  --tape-size: 15px;
+  --tape-line: 22px;
+  --tape-lines: 2;
   top: 24px;
   right: var(--tape-right, 76px);
   left: var(--tape-left, 240px);
-  display: grid;
-  align-items: center;
-  height: 44px;
 }
+/* full screen on a phone: two smaller lines in the row right above the track strip (42 px, under the level meter) */
 .sentence-tape[data-room="player"][data-place="full"] {
-  --tape-size: 19px;
-  --tape-gap: 46px;
+  --tape-size: 15px;
+  --tape-line: 21px;
+  --tape-lines: 2;
   right: 22px;
   bottom: 116px;
   left: 22px;
 }
+/* full screen on wider screens: one large line */
 @media (min-width: 700px) {
   .sentence-tape[data-room="player"][data-place="full"] {
     --tape-size: 25px;
-    --tape-gap: 60px;
+    --tape-line: 38px;
+    --tape-lines: 1;
     right: 40px;
     bottom: 142px;
     left: 40px;
@@ -175,6 +263,7 @@
 @media (min-width: 700px) and (max-height: 739px) and (orientation: landscape) {
   .sentence-tape[data-room="player"][data-place="full"] {
     --tape-size: 21px;
+    --tape-line: 32px;
     bottom: 138px;
   }
   .visual-stage:fullscreen:not([data-visual-mode="liquid-chrome"]):has(.sentence-tape:not([hidden])) .visual-anchor {
@@ -205,6 +294,7 @@
 @media (min-width: 901px) {
   .sentence-tape[data-room="night"] {
     --tape-size: 17px;
+    --tape-line: 26px;
   }
 }
 /* phones and tablets: Night puts its sections in its own order (title, controls, instruments): the words go with the title */

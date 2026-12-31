@@ -1,13 +1,21 @@
-// The sentence tape · 2026-12-23 (Claude Fable, on RG's word)
+// The sentence tape · 2026-12-23 (Claude Fable, on RG's word) · a standing list since 2026-12-31
 //
-// One line of words that moves with the voice. The sentence being spoken runs right to left through a fixed
-// reading point, the next ones wait behind it, the last one trails off to the left. Used by the Player,
-// Night Transmission and the Lo-Fi Workbench: one script tag and one stylesheet link per room.
+// The words of an episode as a list that stands still. Each sentence is a row. The one being spoken is bright and sits
+// at the top of a small window; when the voice moves on, the list steps once. A sentence taller than the window is
+// shown a screen at a time, each screen standing still until the voice has passed it. Nothing moves sideways.
+//
+// The window is a plain scroller, so a finger, the wheel, the scroll bar and the keys all move it. Once it has been
+// moved by hand it stays where it was put ("browsing") and a Back to the voice button shows. The button, or V, takes
+// it back to the sentence being spoken. Another episode starts with the voice again.
+// Keys, one press each, no Shift:   ,  one sentence up     .  one sentence down     V  back to the voice
+//
+// Used by the Player and the Lo-Fi Workbench: one script tag and one stylesheet link per room. (It still knows Night
+// Transmission's page; that room lives in 4o's Podcast now, which has its own copy of this file.)
 //
 // Where the words come from: a words file per episode, named in data/library.json the same way the sentence times
 // already are: a "lines" path on the track, next to its "cues" path. The format is written down in
 // docs/2026-12-23_claude_for-gemini.md. This script fetches that file in the listener's browser and puts the text
-// on screen with textContent. A track with no "lines" path gets no request and no tape: the room looks as before.
+// on screen with textContent. A track with no "lines" path gets no request and no list: the room looks as before.
 //
 // What it reads from the page: the audio element's clock, rate, paused state and address. It never sets the
 // time, the rate, the source or the volume, and it never touches Web Audio.
@@ -32,31 +40,62 @@ function start() {
   tape.dataset.room = room;
   tape.hidden = true;
   tape.setAttribute("role", "group");
-  tape.setAttribute("aria-label", "Sentence being spoken");
+  tape.setAttribute("aria-label", "Sentences of this episode");
+  // the state line: which sentence the voice is on, and whether the list is with the voice or was moved by hand
+  const state = document.createElement("div");
+  state.className = "sentence-tape-state";
+  const count = document.createElement("span");
+  count.className = "sentence-tape-count";
+  const mode = document.createElement("span");
+  mode.className = "sentence-tape-mode";
+  state.append(count, mode);
   const lane = document.createElement("div");
   lane.className = "sentence-tape-lane";
+  lane.tabIndex = 0;
+  lane.setAttribute("aria-label", "Sentences: scroll to read back or ahead");
   const run = document.createElement("div");
   run.className = "sentence-tape-run";
   lane.append(run);
-  tape.append(lane);
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "sentence-tape-back";
+  back.hidden = true;
+  back.title = "Back to the sentence being spoken (V)";
+  back.setAttribute("aria-label", "Back to the voice");
+  const backArrow = document.createElement("span");
+  backArrow.setAttribute("aria-hidden", "true");
+  backArrow.textContent = "↩";
+  const backLong = document.createElement("span");
+  backLong.className = "sentence-tape-back-long";
+  backLong.textContent = "Back to the voice";
+  const backShort = document.createElement("span");
+  backShort.className = "sentence-tape-back-short";
+  backShort.textContent = "Voice";
+  back.append(backArrow, backLong, backShort);
+  tape.append(state, lane, back);
 
   const cache = new Map(); // words file address → what it held (null when there is none)
   let wanted = null; // the words file for the audio that is loaded now
   let words = null; // { times, ends, texts, headings }
-  let index = -1;
+  let rows = []; // one row per sentence, in order
+  let index = -1; // the sentence the voice is on
+  let following = true; // false once the list was moved by hand
+  let aim = null; // where the window was last sent
+  let geo = null; // the spoken row's place and height in the list, measured when it changes
+  let lineH = 24; // one line of words, in pixels
+  let winLines = 3; // how many lines the window shows
+  let gliding = false; // a step of the list's own is under way
+  let glideTimer = 0;
+  let reached = 0; // the furthest the voice has got inside the spoken sentence, in seconds of the audio
+  const WOBBLE = 0.35; // how far back the clock may slip without the list taking it for a move back
   let loadRun = 0;
   let frame = 0;
-  let nowSpan = null;
-  let nowLeft = 0;
-  let nowWidth = 0;
-  let gap = 0;
-  let head = 0;
   let clockBase = 0;
   let clockStamp = 0;
 
-  // ── where the tape sits ──────────────────────────────────────────────────────
-  // Player: on phones the tape goes right under the stage, above the controls. Wider screens carry it inside the
-  // stage (top row in the page, just above the track strip in full screen).
+  // ── where the list sits ──────────────────────────────────────────────────────
+  // Player: on phones the list goes right under the stage, above the controls, three lines tall. Wider screens carry
+  // it inside the stage (two lines in the top row in the page, a row just above the track strip in full screen).
   function seat() {
     if (room === "night") {
       const grid = document.querySelector(".instrument-grid");
@@ -77,7 +116,7 @@ function start() {
       return;
     }
     // In the page the bottom of the stage is taken (caption, level meter, the track line riding the window edge), so
-    // the words run along the stage's top row, in the open stretch between its controls. That stretch is measured:
+    // the words sit in the stage's top row, in the open stretch between its controls. That stretch is measured:
     // the picker's label changes length with the visual, and tablets show the Episodes button there too.
     const bounds = stage.getBoundingClientRect();
     const edges = ["#queue-button", "#visual-mode-summary", "#fullscreen-button"]
@@ -148,23 +187,23 @@ function start() {
   function read(raw, cueTimes) {
     const list = Array.isArray(raw) ? raw : Array.isArray(raw?.lines) ? raw.lines : Array.isArray(raw?.segments) ? raw.segments : null;
     if (!list || !list.length) return null;
-    const rows = [];
+    const entries = [];
     if (typeof list[0] === "string") {
       // wrong words under the voice are worse than none: the counts have to match
       if (!cueTimes || cueTimes.length !== list.length) return null;
-      list.forEach((text, position) => rows.push({ t: cueTimes[position], end: null, text: tidy(text) }));
+      list.forEach((text, position) => entries.push({ t: cueTimes[position], end: null, text: tidy(text) }));
     } else {
       for (const row of list) {
         const t = seconds(row);
         if (t === null || typeof row?.text !== "string") continue;
         const end = Number(row.end);
-        rows.push({ t, end: Number.isFinite(end) && end > t ? end : null, text: tidy(row.text) });
+        entries.push({ t, end: Number.isFinite(end) && end > t ? end : null, text: tidy(row.text) });
       }
     }
-    if (!rows.length) return null;
-    rows.sort((a, b) => a.t - b.t);
-    const times = rows.map((row) => row.t);
-    // a named part of the episode becomes a heading that runs through the tape ahead of its first sentence
+    if (!entries.length) return null;
+    entries.sort((a, b) => a.t - b.t);
+    const times = entries.map((row) => row.t);
+    // a named part of the episode becomes a heading in the list, above its first sentence
     const headings = new Map();
     const parts = Array.isArray(raw?.parts) ? raw.parts : Array.isArray(raw?.lines) && Array.isArray(raw?.segments) ? raw.segments : [];
     for (const part of parts) {
@@ -175,7 +214,7 @@ function start() {
       if (first < 0) first = times.length - 1;
       if (!headings.has(first)) headings.set(first, tidy(name));
     }
-    return { times, ends: rows.map((row) => row.end), texts: rows.map((row) => row.text), headings };
+    return { times, ends: entries.map((row) => row.end), texts: entries.map((row) => row.text), headings };
   }
 
   async function load() {
@@ -213,23 +252,53 @@ function start() {
     show(held);
   }
 
+  // ── the list ─────────────────────────────────────────────────────────────────
+  // every sentence of the episode is a row from the start, so the list can be read back and ahead
+  function build() {
+    const all = document.createDocumentFragment();
+    rows = [];
+    words.texts.forEach((text, position) => {
+      const heading = words.headings.get(position);
+      if (heading) {
+        const head = document.createElement("div");
+        head.className = "sentence-tape-heading";
+        head.setAttribute("aria-hidden", "true");
+        head.textContent = heading;
+        all.append(head);
+      }
+      const row = document.createElement("div");
+      row.className = "sentence-tape-line is-next";
+      row.setAttribute("aria-hidden", "true");
+      row.textContent = text;
+      rows.push(row);
+      all.append(row);
+    });
+    run.textContent = "";
+    run.append(all);
+  }
+
   function show(next) {
     words = next;
     index = -1;
-    nowSpan = null;
+    aim = null;
+    geo = null;
+    following = true;
+    rows = [];
     run.textContent = "";
     tape.hidden = !words;
     if (!words) {
       stop();
+      paint();
       return;
     }
+    build();
     seat();
     resync();
-    draw(performance.now());
+    measure();
+    draw(performance.now(), true);
     if (!audio.paused) go();
   }
 
-  // ── the line on screen ───────────────────────────────────────────────────────
   function lineAt(time) {
     const times = words.times;
     let low = 0;
@@ -242,52 +311,134 @@ function start() {
     return found;
   }
 
-  function fill(current) {
-    const want = [];
-    for (let position = current - 1; position <= current + 3; position += 1) {
-      if (position < 0 || position >= words.texts.length) continue;
-      const heading = words.headings.get(position);
-      if (heading && position >= current) want.push({ key: `h${position}`, heading });
-      want.push({ key: `l${position}`, position });
+  // the spoken sentence is bright, the ones before it are dimmer than the ones still to come
+  function mark(current) {
+    const from = index < 0 ? 0 : Math.min(index, current);
+    const to = index < 0 ? current : Math.max(index, current);
+    for (let position = from; position <= to && position < rows.length; position += 1) {
+      const row = rows[position];
+      row.className = `sentence-tape-line ${position < current ? "is-past" : position === current ? "is-now" : "is-next"}`;
+      if (position === current) row.removeAttribute("aria-hidden"); else row.setAttribute("aria-hidden", "true");
     }
-    const keys = want.map((item) => item.key);
-    const kept = [...run.children].map((element) => element.dataset.key).filter((key) => keys.includes(key));
-    if (kept.every((key, place) => key === keys[place])) {
-      for (const element of [...run.children]) if (!keys.includes(element.dataset.key)) element.remove();
-    } else {
-      run.textContent = ""; // a jump (seek, another episode): start the row over
-    }
-    const present = new Set([...run.children].map((element) => element.dataset.key));
-    for (const item of want) {
-      if (present.has(item.key)) continue;
-      const span = document.createElement("span");
-      span.dataset.key = item.key;
-      span.textContent = item.heading ?? words.texts[item.position];
-      if (item.heading) span.className = "sentence-tape-heading";
-      run.append(span);
-    }
-    nowSpan = null;
-    for (const element of run.children) {
-      if (element.classList.contains("sentence-tape-heading")) { element.setAttribute("aria-hidden", "true"); continue; }
-      const position = Number(element.dataset.key.slice(1));
-      element.className = `sentence-tape-line ${position < current ? "is-past" : position === current ? "is-now" : "is-next"}`;
-      if (position === current) { nowSpan = element; element.removeAttribute("aria-hidden"); } else element.setAttribute("aria-hidden", "true");
-    }
-    measure();
+    index = current;
+    place();
+    paint();
   }
 
+  // the window's size in lines, and where the spoken row sits in the list
   function measure() {
-    if (!nowSpan) return;
-    const runBox = run.getBoundingClientRect();
-    const nowBox = nowSpan.getBoundingClientRect();
-    nowLeft = nowBox.left - runBox.left; // both move with the row, so this is the sentence's place in the row
-    nowWidth = nowBox.width;
-    const style = getComputedStyle(run);
-    gap = parseFloat(style.columnGap) || 0;
-    head = lane.clientWidth * ((parseFloat(getComputedStyle(tape).getPropertyValue("--tape-head")) || 26) / 100);
+    lineH = parseFloat(getComputedStyle(lane).lineHeight) || 24;
+    winLines = Math.max(1, Math.round(lane.clientHeight / lineH));
+    place();
+  }
+  function place() {
+    const row = rows[index];
+    if (!row) { geo = null; return; }
+    const top = run.getBoundingClientRect().top; // both move with the list, so the difference is the row's place in it
+    const box = row.getBoundingClientRect();
+    const head = words.headings.has(index) ? row.previousElementSibling : null;
+    const headBox = head ? head.getBoundingClientRect() : null;
+    geo = { top: box.top - top, height: box.height, headTop: headBox ? headBox.top - top : null, headHeight: headBox ? headBox.height : 0 };
+  }
+  // Where the window should be for the spoken sentence. A sentence that fits sits at the top (with its part's name
+  // above it when there is room). A taller one is shown a screen at a time: the screen that holds the line being spoken.
+  function target(along) {
+    if (!geo) return 0;
+    const lines = Math.max(1, Math.round(geo.height / lineH));
+    if (lines > winLines) {
+      const perScreen = winLines >= 3 ? winLines - 1 : winLines; // a window of three lines or more keeps one line from the screen before
+      const spoken = Math.min(lines - 1, Math.floor(along * lines));
+      return Math.round(geo.top + Math.min(Math.floor(spoken / perScreen) * perScreen, lines - winLines) * lineH);
+    }
+    if (geo.headTop !== null && winLines >= 3 && lines + Math.round(geo.headHeight / lineH) <= winLines) return Math.round(geo.headTop);
+    return Math.round(geo.top);
+  }
+  // One step of the list's own: a fifth of a second, so the words are at rest nearly all the time. At once when
+  // motion is turned down, when the way is long (a seek, another part of the episode) or when the page is not showing.
+  const STEP_MS = 220;
+  let stepFrame = 0;
+  function glide(top, atOnce) {
+    cancelAnimationFrame(stepFrame);
+    clearTimeout(glideTimer);
+    gliding = true;
+    const from = lane.scrollTop;
+    const far = Math.abs(from - top) > lane.clientHeight * 6;
+    if (atOnce || far || still.matches || document.hidden) {
+      lane.scrollTop = top;
+      glideTimer = setTimeout(() => { gliding = false; }, 250);
+      return;
+    }
+    const began = performance.now();
+    const move = (now) => {
+      const part = Math.min(1, Math.max(0, (now - began) / STEP_MS)); // a frame's own time can be a hair before the step began
+      lane.scrollTop = from + (top - from) * (1 - Math.pow(1 - part, 3));
+      if (part < 1) stepFrame = requestAnimationFrame(move);
+    };
+    stepFrame = requestAnimationFrame(move);
+    glideTimer = setTimeout(() => { gliding = false; }, STEP_MS + 250);
   }
 
-  // The audio element's clock can step in coarse jumps on some browsers. Between its steps the tape runs on the
+  // the state line and the Back to the voice button
+  function paint() {
+    count.textContent = words && rows.length ? `${Math.max(1, index + 1)} / ${rows.length}` : "";
+    mode.textContent = following ? "with the voice" : "browsing";
+    tape.classList.toggle("is-browsing", !following);
+    back.hidden = following || !words;
+  }
+  // moved by hand: the list stays where it was put
+  function byHand() {
+    if (!words || !following) return;
+    cancelAnimationFrame(stepFrame); // a step of the list's own that is under way gives way to the hand
+    following = false;
+    paint();
+  }
+  function rejoin() {
+    if (!words) return;
+    following = true;
+    aim = null;
+    paint();
+    draw(performance.now());
+  }
+  // , and . : the window goes one sentence up or down, and stays there
+  function stepBy(direction) {
+    if (!words || !rows.length) return;
+    const top = run.getBoundingClientRect().top;
+    const edge = lane.getBoundingClientRect().top;
+    let at = rows.findIndex((row) => row.getBoundingClientRect().bottom > edge + 2);
+    if (at < 0) at = rows.length - 1;
+    const cut = rows[at].getBoundingClientRect().top < edge - 2; // the top row's own start is above the window
+    const next = Math.max(0, Math.min(rows.length - 1, direction < 0 ? (cut ? at : at - 1) : at + 1));
+    following = false;
+    paint();
+    glide(Math.round(rows[next].getBoundingClientRect().top - top));
+  }
+  // What counts as a hand on the list: the wheel, a finger, the scrolling keys while the list has the focus, and a
+  // mouse held down on it while it scrolls (the scroll bar dragged). A scroll with none of those is the list's own
+  // step, or the browser fitting the list to a new size, and leaves it with the voice.
+  let pressed = false;
+  lane.addEventListener("wheel", byHand, { passive: true });
+  lane.addEventListener("touchstart", byHand, { passive: true });
+  lane.addEventListener("keydown", (event) => { if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) byHand(); });
+  lane.addEventListener("pointerdown", (event) => { if (event.pointerType === "mouse") pressed = true; });
+  window.addEventListener("pointerup", () => { pressed = false; });
+  window.addEventListener("pointercancel", () => { pressed = false; });
+  lane.addEventListener("scroll", () => { if (pressed && !gliding) byHand(); }, { passive: true });
+  back.addEventListener("click", rejoin);
+  document.addEventListener("keydown", (event) => {
+    if (!words || tape.hidden || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || !event.key) return;
+    const from = event.target;
+    const typing = from instanceof HTMLTextAreaElement || from instanceof HTMLSelectElement || from?.isContentEditable
+      || (from instanceof HTMLInputElement && !["range", "checkbox", "radio", "button"].includes(from.type));
+    if (typing) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === "v") rejoin();
+    else if (key === ",") stepBy(-1);
+    else if (key === ".") stepBy(1);
+    else return;
+    event.preventDefault();
+  });
+
+  // The audio element's clock can step in coarse jumps on some browsers. Between its steps the list runs on the
   // screen's clock at the audio's own rate, and leans back onto the element's time so the two never part.
   function resync() {
     clockBase = audio.currentTime || 0;
@@ -304,37 +455,39 @@ function start() {
     return guess;
   }
 
-  function draw(stamp) {
+  function draw(stamp, atOnce) {
     if (!words) return;
     const time = clock(stamp);
-    const current = lineAt(time);
-    if (current !== index || !nowSpan) {
-      index = current;
-      fill(current);
-    }
+    let current = lineAt(time);
+    // The clock can wobble back a little (it is steadied between the audio element's coarse steps). A list that stands
+    // still would show that as a step back and forth, so a wobble moves nothing: the sentence only goes back when the
+    // time is clearly before its start, and inside a sentence the furthest point reached is what counts.
+    if (index >= 0 && current === index - 1 && time > words.times[index] - WOBBLE) current = index;
+    if (current !== index) { mark(current); reached = time; }
+    else if (time > reached || time < reached - WOBBLE) reached = time;
     tape.classList.toggle("is-waiting", time < words.times[0] - 0.05);
-    if (still.matches) {
-      run.style.transform = "";
-      return;
-    }
     const begins = words.times[current];
     const after = current + 1 < words.times.length
       ? words.times[current + 1]
       : Number.isFinite(audio.duration) && audio.duration > begins ? audio.duration : begins + 6;
-    // how long the sentence takes to cross the reading point: its own end time when the file gives one, otherwise
-    // the time to the next sentence, held to a speaking pace so a long pause after it does not slow the words down
+    // how far through the sentence the voice is: by its own end time when the file gives one, otherwise by the
+    // time to the next sentence, held to a speaking pace so a long pause after it does not hold a screen back
     const spoken = words.ends[current] !== null
       ? words.ends[current] - begins
       : Math.max(1.2, words.texts[current].length * 0.085);
-    const travel = Math.max(0.4, Math.min(after - begins, spoken));
-    const along = Math.min(1, Math.max(0, (time - begins) / travel));
-    run.style.transform = `translate3d(${(head - nowLeft - along * (nowWidth + gap)).toFixed(1)}px,0,0)`;
+    const length = Math.max(0.4, Math.min(after - begins, spoken));
+    const along = Math.min(1, Math.max(0, (reached - begins) / length));
+    const top = target(along);
+    if (top !== aim) {
+      aim = top;
+      if (following) glide(top, atOnce);
+    }
   }
 
   function loop(stamp) {
     frame = 0;
     draw(stamp);
-    if (words && !audio.paused && !document.hidden && !still.matches) frame = requestAnimationFrame(loop);
+    if (words && !audio.paused && !document.hidden) frame = requestAnimationFrame(loop);
   }
   function go() {
     if (!frame && words && !document.hidden) frame = requestAnimationFrame(loop);
@@ -355,20 +508,19 @@ function start() {
   audio.addEventListener("seeking", once); // a paused seek may not finish until play: show the new place right away
   audio.addEventListener("seeked", once);
   audio.addEventListener("ratechange", resync);
-  audio.addEventListener("timeupdate", () => { if (!frame) draw(performance.now()); }); // paused, or still for reduced motion
+  audio.addEventListener("timeupdate", () => { if (!frame) draw(performance.now()); }); // paused
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else if (!audio.paused) { resync(); go(); } else once(); });
-  still.addEventListener?.("change", () => { tape.classList.toggle("is-still", still.matches); once(); if (!audio.paused) go(); });
-  tape.classList.toggle("is-still", still.matches);
 
-  const settle = () => { seat(); if (words) { measure(); draw(performance.now()); } };
+  // the window changed size or place: measure again and put the list back on its spot without a glide
+  const settle = () => { seat(); if (words) { measure(); aim = null; draw(performance.now(), true); } };
   window.addEventListener("resize", settle, { passive: true });
   document.addEventListener("fullscreenchange", settle);
   document.addEventListener("webkitfullscreenchange", settle);
-  if ("ResizeObserver" in window) new ResizeObserver(() => { if (words) { measure(); draw(performance.now()); } }).observe(lane);
-  // the picker's label gets longer or shorter when the visual changes: seat the tape again
+  if ("ResizeObserver" in window) new ResizeObserver(() => { if (words) { measure(); aim = null; draw(performance.now(), true); } }).observe(lane);
+  // the picker's label gets longer or shorter when the visual changes: seat the list again
   const pickerLabel = document.getElementById("visual-mode-summary");
   if (pickerLabel && "ResizeObserver" in window) new ResizeObserver(settle).observe(pickerLabel);
-  document.fonts?.ready?.then(() => { if (words) { measure(); draw(performance.now()); } });
+  document.fonts?.ready?.then(() => { if (words) { measure(); aim = null; draw(performance.now(), true); } });
 
   seat();
   load();
