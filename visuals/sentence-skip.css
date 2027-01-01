@@ -1,0 +1,66 @@
+/* RG Player · the skip row · 2027-01-01 (Claude Fable · design lane)
+   Four thumb-sized buttons under the play row and the line that says where the voice is. Dark only, nothing moves. */
+
+.sentence-skip {
+  --skip-ink: var(--ink, #f2f3f5);
+  --skip-muted: var(--muted, #a9b1bb);
+  --skip-line: var(--hairline, rgba(242, 243, 245, 0.18));
+  --skip-gold: var(--highlight, #f4d6a0);
+  --skip-cool: var(--accent, #8ab4f8);
+  --skip-mono: var(--utility, "Cascadia Mono", Consolas, monospace);
+  margin: 2px 0 18px;
+}
+.sentence-skip[hidden] { display: none; }
+
+/* where the voice is, in the podcast app's words */
+.sentence-skip-where {
+  margin: 0 0 10px;
+  font: 700 13px/1.35 var(--skip-mono);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--skip-gold);
+}
+
+.sentence-skip-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.sentence-skip.has-turns .sentence-skip-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* an episode with no named parts has nothing to skip by turn */
+.sentence-skip:not(.has-turns) .sentence-skip-turn-back,
+.sentence-skip:not(.has-turns) .sentence-skip-turn-next { display: none; }
+
+.sentence-skip-key {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 58px;
+  margin: 0;
+  padding: 6px 2px;
+  border: 1px solid var(--skip-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--skip-ink);
+  font: 700 12px/1 var(--skip-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom on a fast second press */
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sentence-skip-key i {
+  font: 400 24px/0.8 var(--skip-mono);
+  font-style: normal;
+  color: var(--skip-gold);
+}
+.sentence-skip-key:hover { border-color: color-mix(in srgb, var(--skip-gold) 55%, transparent); }
+.sentence-skip-key:active { background: color-mix(in srgb, var(--skip-cool) 16%, transparent); }
+.sentence-skip-key:focus-visible { outline: 2px solid var(--skip-cool); outline-offset: 2px; }
+.sentence-skip-key:disabled { opacity: 0.32; cursor: default; }
+.sentence-skip-key:disabled:hover { border-color: var(--skip-line); }
