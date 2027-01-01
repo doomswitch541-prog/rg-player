@@ -3174,3 +3174,21 @@ body[data-playing="true"] .transport .play-button {
     width: 48px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   NAV COHESION · 2027-01-01 (Claude Fable · design lane)
+   The pages carry no links of their own: the drawer (Menu) is the one way around, and RG Broadcast has one row
+   there. The Player's two feed links hide when they point at RG Broadcast; a song's "Official source" link
+   still shows. The elements stay in the page for app.js.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+.source-row:has(#release-link[href*="/music/broadcast"]),
+#track-source-link[href*="/music/broadcast"] {
+  display: none;
+}
+/* About: its page label sits between the mark and Menu. With the link strip gone the bar keeps three columns at every
+   width where it is a grid, so Menu stays at the right end of the one row. */
+@media (min-width: 761px) {
+  .about-page .masthead {
+    grid-template-columns: auto 1fr auto;
+  }
+}

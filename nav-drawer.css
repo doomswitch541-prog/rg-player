@@ -602,3 +602,52 @@ body[data-nav-drawer="open"] .rg-drawer {
     margin-top: 8px;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════
+   NAV COHESION · 2027-01-01 (Claude Fable · design lane)
+   The drawer is the one way around. Every way out of a page is a row here, in one row style: the rooms, the
+   episode list on the Player, and the two other sites. No underlined links. A row can be a button (the
+   episode list jumps down the same page), so a button gets the row's look.
+   ══════════════════════════════════════════════════════════════════════════════════════ */
+button.rg-drawer-link {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+/* rows that are not rooms of this site: the same row, one size down */
+.rg-drawer-row-minor {
+  min-height: 56px;
+  padding-block: 10px;
+}
+.rg-drawer-row-minor .rg-drawer-copy strong {
+  font-size: 18px;
+}
+.rg-drawer-row-minor .rg-drawer-num,
+.rg-drawer-row-minor:hover .rg-drawer-num {
+  padding-top: 3px;
+  font-size: 14px;
+}
+.rg-drawer-row-minor:hover .rg-drawer-num,
+.rg-drawer-row-minor:focus-visible .rg-drawer-num {
+  color: var(--d-gold);
+}
+.rg-drawer-foot {
+  margin-top: 20px;
+}
+@media (max-height: 700px) {
+  .rg-drawer-row-minor {
+    min-height: 48px;
+    padding-block: 7px;
+  }
+  .rg-drawer-row-minor .rg-drawer-copy strong {
+    font-size: 17px;
+  }
+}
+/* the Menu button shows at every width: the top link strip it stood in for on wide screens is gone */
+.rg-menu-btn {
+  display: inline-flex;
+}

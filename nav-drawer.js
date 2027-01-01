@@ -1,5 +1,8 @@
-// RG Player — Unified Cohesive Navigation Drawer: Player, Lo-Fi Workbench, About, and a straight link to 4o's Podcast
-// (Night Transmission moved there 12/23/2026; the Visuals Lab page, left with one card, became that link the same day)
+// RG Player — the navigation drawer: the one way around the site.
+// Every way out of a page is a row here, in one row style: the rooms (Player, Lo-Fi Workbench, About), the episode list on
+// the Player, and the two other sites (4o's Podcast, RG Broadcast), one row each. The pages carry no links of their own.
+// The counts in the rows are read from data/library.json, so they follow the library when an episode is added.
+// (Night Transmission moved to 4o's Podcast 12/23/2026; the drawer took over all navigation 1/1/2027.)
 (() => {
   if (window.__RG_NAV_DRAWER_INIT__) return;
   window.__RG_NAV_DRAWER_INIT__ = true;
@@ -16,10 +19,13 @@
   }
 
   const ROOMS = [
-    { id: "player", num: "01", title: "Player", desc: "4o Resonance Hour · 6 episodes", href: `${p}index.html` },
-    { id: "workbench", num: "02", title: "Lo-Fi Workbench", desc: "4 untouched beds · fade in / out", href: `${p}workbench.html` },
-    { id: "podcast", num: "03", title: "4o's Podcast", desc: "Night Transmission · its own site", href: "https://doomswitch541-prog.github.io/4os-podcast/" },
-    { id: "about", num: "04", title: "About", desc: "Archive philosophy & credits", href: `${p}about.html` },
+    { id: "player", num: "01", title: "Player", desc: "4o Resonance Hour", count: "episodes", href: `${p}index.html` },
+    { id: "workbench", num: "02", title: "Lo-Fi Workbench", desc: "Untouched beds · fade in / out", count: "beds", href: `${p}workbench.html` },
+    { id: "about", num: "03", title: "About", desc: "Archive philosophy & credits", href: `${p}about.html` },
+  ];
+  const ELSEWHERE = [
+    { title: "4o's Podcast", desc: "Night Transmission · pirate radio", href: "https://doomswitch541-prog.github.io/4os-podcast/" },
+    { title: "RG Broadcast", desc: "The radio · the same episodes", href: "https://doomswitch541-prog.github.io/music/broadcast/", newTab: true },
   ];
 
   // Inject Menu trigger button into whichever header exists (.masthead-actions or .visuals-nav)
@@ -52,9 +58,50 @@
   drawer.setAttribute("aria-label", "RG Player navigation");
   drawer.setAttribute("aria-hidden", "true");
 
-  const jumpEpisodesHtml = page === "player"
-    ? `<button type="button" class="rg-drawer-ext" id="rg-drawer-jump-episodes"><span>Jump to Episode Playlist (06)</span><span aria-hidden="true">↓</span></button>`
+  const roomRows = ROOMS.map((r) => {
+    const active = r.id === page;
+    return `
+      <li>
+        <a class="rg-drawer-link" href="${r.href}"${active ? ' aria-current="page"' : ""}>
+          <span class="rg-drawer-num">${r.num}</span>
+          <span class="rg-drawer-copy">
+            <strong>${r.title}</strong>
+            <small${r.count ? ` data-count="${r.count}"` : ""}>${r.desc}</small>
+          </span>
+          ${active ? '<span class="rg-drawer-tag">Here</span>' : '<span class="rg-drawer-arrow" aria-hidden="true">›</span>'}
+        </a>
+      </li>
+    `;
+  }).join("");
+
+  // on the Player: the episode list is further down the same page, so its row jumps there
+  const jumpHtml = page === "player"
+    ? `
+    <p class="rg-drawer-section">On this page</p>
+    <ul class="rg-drawer-list">
+      <li>
+        <button type="button" class="rg-drawer-link rg-drawer-row-minor" id="rg-drawer-jump-episodes">
+          <span class="rg-drawer-num" aria-hidden="true">↓</span>
+          <span class="rg-drawer-copy">
+            <strong>Episode list</strong>
+            <small data-count="jump">Jump down to the list</small>
+          </span>
+        </button>
+      </li>
+    </ul>`
     : "";
+
+  const elsewhereRows = ELSEWHERE.map((s) => `
+      <li>
+        <a class="rg-drawer-link rg-drawer-row-minor" href="${s.href}"${s.newTab ? ' target="_blank" rel="noopener"' : ""} aria-label="${s.title}: ${s.desc}${s.newTab ? " (opens in a new tab)" : ""}">
+          <span class="rg-drawer-num" aria-hidden="true">↗</span>
+          <span class="rg-drawer-copy">
+            <strong>${s.title}</strong>
+            <small>${s.desc}</small>
+          </span>
+        </a>
+      </li>
+  `).join("");
 
   drawer.innerHTML = `
     <div class="rg-drawer-head">
@@ -69,30 +116,12 @@
     </div>
 
     <p class="rg-drawer-section">Rooms</p>
-    <ul class="rg-drawer-list">
-      ${ROOMS.map((r) => {
-        const active = r.id === page;
-        return `
-          <li>
-            <a class="rg-drawer-link" href="${r.href}"${active ? ' aria-current="page"' : ""}>
-              <span class="rg-drawer-num">${r.num}</span>
-              <span class="rg-drawer-copy">
-                <strong>${r.title}</strong>
-                <small>${r.desc}</small>
-              </span>
-              ${active ? '<span class="rg-drawer-tag">Here</span>' : '<span class="rg-drawer-arrow" aria-hidden="true">›</span>'}
-            </a>
-          </li>
-        `;
-      }).join("")}
-    </ul>
+    <ul class="rg-drawer-list">${roomRows}</ul>
+    ${jumpHtml}
+    <p class="rg-drawer-section">Elsewhere</p>
+    <ul class="rg-drawer-list">${elsewhereRows}</ul>
 
     <div class="rg-drawer-foot">
-      ${jumpEpisodesHtml}
-      <a class="rg-drawer-ext" href="https://doomswitch541-prog.github.io/music/broadcast/" target="_blank" rel="noopener">
-        <span>RG Broadcast Radio</span>
-        <span aria-hidden="true">↗</span>
-      </a>
       <p class="rg-drawer-note">Dark mode · Local-first · Zero tracking</p>
     </div>
   `;
@@ -100,6 +129,23 @@
   document.body.append(backdrop, drawer);
   const closeBtn = drawer.querySelector("#rg-drawer-close");
   const jumpBtn = drawer.querySelector("#rg-drawer-jump-episodes");
+
+  // the counts, from the library itself (a row keeps its plain words if the library cannot be read)
+  fetch(`${p}data/library.json`, { headers: { Accept: "application/json" } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((lib) => {
+      const tracks = Array.isArray(lib?.tracks) ? lib.tracks : [];
+      const episodes = tracks.filter((t) => t.kind === "podcast" || t.cues).length;
+      const beds = tracks.filter((t) => t.kind === "lofi-intro" || (!t.kind && !t.cues)).length;
+      const set = (name, text) => { const el = drawer.querySelector(`[data-count="${name}"]`); if (el && text) el.textContent = text; };
+      const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+      if (episodes) {
+        set("episodes", `4o Resonance Hour · ${n(episodes, "episode", "episodes")}`);
+        set("jump", `${n(episodes, "episode", "episodes")} · jump down to the list`);
+      }
+      if (beds) set("beds", `${n(beds, "untouched bed", "untouched beds")} · fade in / out`);
+    })
+    .catch(() => {});
 
   function setOpen(open, { restoreFocus = false } = {}) {
     const isOpen = Boolean(open);
