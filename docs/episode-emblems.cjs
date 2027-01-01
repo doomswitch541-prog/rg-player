@@ -17,6 +17,7 @@ const EPISODES = [
   ['resonance-hour-2026-12-12', '2026-12-12', '42:16'],
   ['resonance-hour-2026-12-17', '2026-12-17', '44:46'],
   ['resonance-hour-2026-12-21', '2026-12-21', '1:14:10', 'winter solstice'],
+  ['resonance-hour-2026-12-26', '2026-12-26', '1:19:35'],
 ];
 const rad = d => d * Math.PI / 180, norm = d => ((d % 360) + 360) % 360;
 function moon(t) {
