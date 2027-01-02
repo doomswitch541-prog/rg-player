@@ -3,7 +3,8 @@
 // The same fold-down player 4o's Podcast has, docked to the bottom of the screen: on the Player page and under the
 // transcript sheet. Folded, it is a strip: play, which turn and sentence the voice is on, the clock, the speed the
 // voice is playing at. Open, it adds:
-//   - a scrubber with a mark where each turn starts, with -15 s and +30 s at its two ends;
+//   - a scrubber with a mark where each turn starts, -15 s and +30 s at its two ends, and under it the time the voice
+//     is at and the episode's length (open, the time is read there; folded, it is on the strip);
 //   - four skip buttons: back a turn, back a sentence, forward a sentence, forward a turn;
 //   - the cadence variance bar, which opens the pace buttons and the variance slider.
 // The fold button or the P key folds and opens it. Both choices (player open, cadence open) are kept for the next visit.
@@ -155,8 +156,14 @@ function start() {
   scrub.type = "range"; scrub.min = "0"; scrub.max = "1000"; scrub.step = "any"; scrub.value = "0";
   scrub.setAttribute("aria-label", "Place in the episode");
   lane.append(marks, scrub);
+  // the time, right under the seeker: where the voice is on the left, the episode's length on the right
+  const times = el("div", "pod-player-times");
+  const timeNow = el("span", "pod-player-time-now", ""), timeAll = el("span", "pod-player-time-all", "");
+  times.append(timeNow, timeAll);
+  const seeker = el("div", "pod-player-seeker");
+  seeker.append(lane, times);
   const scrubRow = el("div", "pod-player-scrubrow");
-  scrubRow.append(back15, lane, on30);
+  scrubRow.append(back15, seeker, on30);
   const keys = el("div", "pod-player-keys");
   keys.setAttribute("role", "group"); keys.setAttribute("aria-label", "Skip by sentence or by turn");
   const skipButton = (kind, glyph, word, label, key) => {
@@ -236,7 +243,10 @@ function start() {
     if (has) where = whereAt(Math.max(0, indexAt(time)));
     put(turnAt, where ? (where.turn || where.sentence) : (title ? title.textContent.trim() : ""));
     put(sentenceAt, where && where.turn ? where.sentence : "");
-    put(clock, !real && voice > 0.5 && !scrubbing ? `Resume ${clockText(voice)}` : total ? `${clockText(time)} / ${clockText(total)}` : clockText(time));
+    const waiting = !real && voice > 0.5 && !scrubbing; // a remembered place that has not reached the audio yet
+    put(clock, waiting ? `Resume ${clockText(voice)}` : total ? `${clockText(time)} / ${clockText(total)}` : clockText(time));
+    put(timeNow, waiting ? `Resume ${clockText(voice)}` : clockText(time));
+    put(timeAll, total ? clockText(total) : "");
     const share = total ? clamp(time / total, 0, 1) : 0;
     if (!scrubbing) scrub.value = String(share * 1000);
     scrub.style.setProperty("--pod-share", share.toFixed(5));

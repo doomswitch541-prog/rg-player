@@ -204,7 +204,7 @@ function start() {
   }
   function tick(atOnce) {
     if (!open || !words || !built) return;
-    const next = indexAt(audio.currentTime || 0);
+    const next = Math.max(0, indexAt(audio.currentTime || 0)); // before the first sentence starts, the first one is the lit one
     if (next !== index) {
       const from = Math.min(index, next), to = Math.max(index, next);
       for (let i = Math.max(0, from); i <= to && i < rows.length; i += 1) {

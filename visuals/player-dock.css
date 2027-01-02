@@ -145,7 +145,24 @@ body[data-mode-menu-open="true"] .pod-player { visibility: hidden; }
 
 /* the scrubber, with -15 s and +30 s at its ends. The whole lane takes the press, so a thumb never has to find the
    small round handle. */
-.pod-player-scrubrow { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; align-items: center; gap: 6px; }
+.pod-player-scrubrow { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; align-items: start; gap: 6px; }
+.pod-player-seeker { min-width: 0; }
+/* the time under the seeker: where the voice is, and the episode's length */
+.pod-player-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -3px;
+  padding: 0 2px;
+  font: 700 13px/1 var(--pp-mono);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pp-ink);
+}
+.pod-player-time-all { font-weight: 400; color: var(--pp-dim); }
+.pod-player.is-scrubbing .pod-player-time-now { color: var(--pp-cool); }
+/* open, the time is read at the seeker; folded, it is on the strip */
+.pod-player:not(.is-folded) .pod-player-clock { display: none; }
 .pod-player-nudge {
   min-height: 44px;
   padding: 0;
