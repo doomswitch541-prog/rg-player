@@ -88,6 +88,15 @@
           </span>
         </button>
       </li>
+      <li class="pod-needs-words">
+        <button type="button" class="rg-drawer-link rg-drawer-row-minor" id="rg-drawer-transcript">
+          <span class="rg-drawer-num" aria-hidden="true">≡</span>
+          <span class="rg-drawer-copy">
+            <strong>Read the transcript</strong>
+            <small>The episode, sentence by sentence</small>
+          </span>
+        </button>
+      </li>
     </ul>`
     : "";
 
@@ -164,6 +173,12 @@
   });
   closeBtn?.addEventListener("click", () => setOpen(false, { restoreFocus: true }));
   backdrop.addEventListener("click", () => setOpen(false, { restoreFocus: true }));
+
+  // the transcript's row: visuals/transcript.js listens for this, and shows the row only for an episode that has words
+  drawer.querySelector("#rg-drawer-transcript")?.addEventListener("click", () => {
+    setOpen(false);
+    document.dispatchEvent(new CustomEvent("pod:transcript"));
+  });
 
   jumpBtn?.addEventListener("click", () => {
     setOpen(false);

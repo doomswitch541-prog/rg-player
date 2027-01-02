@@ -1,0 +1,312 @@
+/* RG Player · the docked player · 2027-01-01 (Claude Fable · design lane)
+   One player docked to the bottom of the screen, on the Player page and under the transcript sheet (the same one
+   4o's Podcast has, in this site's colours). Dark only. Nothing moves
+   on its own. The strip (play, the readout, the fold button) is always there; the scrubber, the skip buttons and the
+   cadence variance bar fold away under it. Folded, a thin line along the strip's top edge shows how far through the
+   episode the voice is. Its height is kept in --pod-player-h so the page and the transcript sheet make room for it. */
+
+.pod-player {
+  --pp-ink: var(--ink, #f2f3f5);
+  --pp-dim: rgba(242, 243, 245, 0.72);
+  --pp-faint: rgba(242, 243, 245, 0.5);
+  --pp-line: var(--hairline, rgba(242, 243, 245, 0.16));
+  --pp-gold: var(--highlight, #e5e7ea);
+  --pp-cool: var(--accent, #a9b1bb);
+  --pp-floor: #07080a;
+  --pp-mono: var(--utility, "Cascadia Mono", "SFMono-Regular", Consolas, monospace);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 410; /* over the page and the transcript sheet (400), under the menu drawer (980) */
+  display: grid;
+  gap: 8px;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  border-top: 1px solid var(--pp-line);
+  background: color-mix(in srgb, var(--bg, #090a0c) 60%, var(--pp-floor));
+  color: var(--pp-ink);
+}
+/* the page ends above the player; the page's toast sits just above it and over the transcript sheet */
+html.pod-has-player body { padding-bottom: var(--pod-player-h, 0px); }
+html.pod-has-player .toast { bottom: calc(var(--pod-player-h, 0px) + 14px); z-index: 420; }
+/* the track list and the visual menu open over the whole screen on a phone: the player steps out of their way */
+body[data-queue-open="true"] .pod-player,
+body[data-mode-menu-open="true"] .pod-player { visibility: hidden; }
+
+.pod-player-line {
+  display: none;
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--pp-ink) 16%, var(--pp-floor));
+}
+.pod-player.is-folded .pod-player-line { display: block; }
+.pod-player-line i { display: block; height: 100%; background: var(--pp-gold); }
+
+/* ── the strip ── */
+.pod-player-strip {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
+.pod-player button {
+  margin: 0;
+  cursor: pointer;
+  touch-action: manipulation; /* no double-tap zoom on a fast second press */
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pod-player-play {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--pp-cool) 78%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pp-cool) 13%, transparent);
+  color: var(--pp-ink);
+}
+/* the same outlined circle as the page's own play button, its ring lit while the voice plays */
+.pod-player.is-playing .pod-player-play { border-color: var(--pp-gold); }
+.pod-player-play svg {
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pod-player-play .pod-player-play-icon { fill: currentColor; stroke: none; transform: translateX(1px); }
+.pod-player-play .pod-player-pause-icon { display: none; }
+.pod-player.is-playing .pod-player-play-icon { display: none; }
+.pod-player.is-playing .pod-player-pause-icon { display: block; }
+.pod-player-play:hover { background: color-mix(in srgb, var(--pp-cool) 24%, transparent); }
+
+/* the readout: which turn and the clock on the first line, which sentence and the speed on the second */
+.pod-player-readout {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font: 12px/1.15 var(--pp-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.pod-player-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.pod-player-row p { margin: 0; white-space: nowrap; }
+.pod-player-turn,
+.pod-player-sentence { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pod-player-clock,
+.pod-player-rate { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; }
+.pod-player-turn { font-weight: 700; color: var(--pp-gold); }
+.pod-player-clock { color: var(--pp-ink); }
+.pod-player-sentence { color: var(--pp-dim); }
+.pod-player-rate { color: var(--pp-dim); }
+/* a thumb is on the scrubber: the readout is the spot under it, in the cool colour, until it lets go */
+.pod-player.is-scrubbing .pod-player-turn,
+.pod-player.is-scrubbing .pod-player-clock,
+.pod-player.is-scrubbing .pod-player-sentence { color: var(--pp-cool); }
+
+.pod-player-fold {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--pp-line);
+  border-radius: 0;
+  background: none;
+  color: var(--pp-ink);
+}
+.pod-player-fold svg,
+.pod-player-cadence-bar svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* open, the arrow points down (fold it down); folded, it points up (open it) */
+.pod-player.is-folded .pod-player-fold svg { transform: rotate(180deg); }
+.pod-player-fold:hover { border-color: color-mix(in srgb, var(--pp-gold) 55%, transparent); color: var(--pp-gold); }
+
+/* ── the part that folds away ── */
+.pod-player-more { display: grid; gap: 8px; min-width: 0; }
+.pod-player-more[hidden] { display: none; }
+
+/* the scrubber, with -15 s and +30 s at its ends. The whole lane takes the press, so a thumb never has to find the
+   small round handle. */
+.pod-player-scrubrow { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; align-items: center; gap: 6px; }
+.pod-player-nudge {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--pp-line);
+  border-radius: 0;
+  background: none;
+  color: var(--pp-ink);
+  font: 700 12px/1 var(--pp-mono);
+  letter-spacing: 0.02em;
+}
+.pod-player-lane {
+  position: relative;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pod-player-marks { position: absolute; top: 50%; left: 11px; right: 11px; height: 16px; margin-top: -8px; pointer-events: none; }
+.pod-player-marks i { position: absolute; top: 0; width: 1px; height: 100%; background: color-mix(in srgb, var(--pp-ink) 46%, transparent); }
+/* This page styles every slider on it (input[type="range"] in styles.css). The player's two sliders are named in
+   full below (.pod-player input[type="range"].…) so the player's own rules are the ones that apply to them. */
+.pod-player input[type="range"].pod-player-scrub,
+.pod-player input[type="range"].pod-player-variance-slider {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pod-player input[type="range"].pod-player-scrub {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* the lane takes the pointer; the slider stays for the keyboard and for screen readers */
+}
+.pod-player input[type="range"].pod-player-scrub::-webkit-slider-runnable-track,
+.pod-player input[type="range"].pod-player-variance-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(to right, var(--pp-gold) calc(11px + (100% - 22px) * var(--pod-share, 0)), color-mix(in srgb, var(--pp-ink) 24%, transparent) 0);
+}
+.pod-player input[type="range"].pod-player-scrub::-webkit-slider-thumb,
+.pod-player input[type="range"].pod-player-variance-slider::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border: 2px solid var(--pp-floor);
+  border-radius: 50%;
+  background: var(--pp-gold);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pod-player input[type="range"].pod-player-scrub::-moz-range-track,
+.pod-player input[type="range"].pod-player-variance-slider::-moz-range-track { height: 4px; background: color-mix(in srgb, var(--pp-ink) 24%, transparent); }
+.pod-player input[type="range"].pod-player-scrub::-moz-range-progress,
+.pod-player input[type="range"].pod-player-variance-slider::-moz-range-progress { height: 4px; background: var(--pp-gold); }
+.pod-player input[type="range"].pod-player-scrub::-moz-range-thumb,
+.pod-player input[type="range"].pod-player-variance-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--pp-floor);
+  border-radius: 50%;
+  background: var(--pp-gold);
+}
+.pod-player.is-scrubbing input[type="range"].pod-player-scrub::-webkit-slider-thumb { background: var(--pp-cool); }
+.pod-player.is-scrubbing input[type="range"].pod-player-scrub::-moz-range-thumb { background: var(--pp-cool); }
+
+/* the four skip buttons, the same four as rg player's skip row */
+.pod-player-keys { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pod-player.has-sentences .pod-player-keys { display: grid; }
+.pod-player.has-turns .pod-player-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* an episode with no named turns has nothing to skip by turn */
+.pod-player:not(.has-turns) .pod-player-key[data-skip^="turn"] { display: none; }
+.pod-player-key {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 2px;
+  border: 1px solid var(--pp-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--pp-ink);
+  font: 700 12px/1 var(--pp-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.pod-player-key i { font: 400 24px/0.8 var(--pp-mono); font-style: normal; color: var(--pp-gold); }
+
+/* ── cadence variance: the bar says what the voice is doing; pressed, it shows the pace buttons and the slider ── */
+.pod-player-cadence { display: grid; gap: 8px; min-width: 0; }
+.pod-player-cadence-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--pp-line);
+  border-radius: 0;
+  background: none;
+  color: var(--pp-dim);
+  font: 700 12px/1 var(--pp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.pod-player-cadence-bar > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod-player-cadence-says { flex: none; font-weight: 400; letter-spacing: 0.02em; color: var(--pp-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pod-player-cadence.is-open .pod-player-cadence-bar svg { transform: rotate(180deg); }
+.pod-player-cadence-set { display: grid; gap: 8px; min-width: 0; }
+.pod-player-cadence-set[hidden] { display: none; }
+.pod-player-paces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pod-player-pace {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--pp-line);
+  border-radius: 0;
+  background: none;
+  color: var(--pp-ink);
+  font: 700 13px/1 var(--pp-mono);
+  font-variant-numeric: tabular-nums;
+}
+/* the pace that is on: filled, so it reads at a glance */
+.pod-player-pace[aria-pressed="true"] { border-color: var(--pp-gold); background: var(--pp-gold); color: var(--pp-floor); }
+.pod-player-variance {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font: 700 12px/1 var(--pp-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-dim);
+}
+.pod-player input[type="range"].pod-player-variance-slider { width: 100%; height: 44px; cursor: pointer; }
+.pod-player-variance-says { text-align: right; font-weight: 400; letter-spacing: 0.02em; color: var(--pp-gold); font-variant-numeric: tabular-nums; }
+
+.pod-player-nudge:hover,
+.pod-player-key:hover,
+.pod-player-pace:hover,
+.pod-player-cadence-bar:hover { border-color: color-mix(in srgb, var(--pp-gold) 55%, transparent); }
+.pod-player-nudge:active,
+.pod-player-key:active,
+.pod-player-cadence-bar:active { background: color-mix(in srgb, var(--pp-cool) 16%, transparent); }
+.pod-player-nudge:disabled,
+.pod-player-key:disabled { opacity: 0.32; cursor: default; }
+.pod-player-nudge:disabled:hover,
+.pod-player-key:disabled:hover { border-color: var(--pp-line); }
+.pod-player button:focus-visible,
+.pod-player input:focus-visible { outline: 2px solid var(--pp-cool); outline-offset: 2px; }
+.pod-player input[type="range"].pod-player-scrub:focus-visible { outline-offset: -4px; }
+
+/* wider screens: the player keeps to the same column the transcript reads in */
+@media (min-width: 760px) {
+  .pod-player { padding-inline: max(28px, calc((100% - 46rem) / 2)); }
+  .pod-player-readout { font-size: 13px; letter-spacing: 0.06em; }
+  .pod-player-cadence-set { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; }
+}
